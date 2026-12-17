@@ -209,8 +209,8 @@ namespace BP.Core
         [Header("Ovládání operátorem")]
         [Tooltip("1 = klasická session, 2 = hlasová session, N = další blok, " +
                  "K = ukončit, R = zopakovat, L = zamknout/odemknout menu, " +
-                 "C = přecentrovat pracoviště, T = rozsvítit terč, " +
-                 "S = zapnout/vypnout sekundární úlohu.")]
+                 "C = přecentrovat pracoviště, V = změřit výšku očí, " +
+                 "T = rozsvítit terč, S = zapnout/vypnout sekundární úlohu.")]
         [SerializeField] private bool keyboardControl = true;
 
         [Tooltip("Pracoviště. Umožní ho přecentrovat před participanta klávesou C.")]
@@ -451,6 +451,7 @@ namespace BP.Core
             // participant potřebuje menu posunout i mimo tréninkový blok.
             if (kb.lKey.wasPressedThisFrame) ToggleMenuLock();
             if (kb.cKey.wasPressedThisFrame) RecenterWorkspace();
+            if (kb.vKey.wasPressedThisFrame) PrekalibrovatVysku();
 
             // Zkoušení sekundární úlohy mimo dual-task blok.
             if (kb.tKey.wasPressedThisFrame) TriggerSecondaryTargetForTesting();
@@ -556,6 +557,8 @@ namespace BP.Core
 
             Mode = mode;
             BuildOrder();
+
+            NastavitVysku();
 
             // Výsledky se musí vyprázdnit, jinak by tabulka na konci mísila
             // bloky z klasické a hlasové session dohromady.
@@ -674,6 +677,51 @@ namespace BP.Core
         /// Během běžícího bloku se to zapíše do logu: mění se geometrie
         /// dosahu, a ta ovlivňuje completion time.
         /// </summary>
+        /// <summary>
+        /// Posadí pracoviště do výšky, ve které participant právě je.
+        ///
+        /// MĚŘÍ SE PŘI KAŽDÉM STARTU SESSION I TUTORIÁLU. Tlačítko v nabídce
+        /// člověk mačká v poloze, ve které bude hrát — vsedě nebo ve stoje —
+        /// takže právě tahle chvíle říká, kam plochu dát. Uvnitř session se
+        /// výška už nemění; mezi bloky se pracoviště přecentrovává jen
+        /// vodorovně.
+        ///
+        /// DŘÍV SE VÝŠKA UKLÁDALA NAPOŘÁD pod ID participanta, aby měla obě
+        /// podmínky stejnou geometrii. V praxi to dopadlo tak, že po první
+        /// session vsedě (oči 1,28 m, plocha 0,83 m) zůstala plocha dole
+        /// i pro stojícího člověka a nešla dostat nahoru jinak než klávesou,
+        /// na kterou se v brýlích nedosáhne. Stálost mezi podmínkami teď drží
+        /// protokol (participant nemění polohu) a ověřuje ji log — výšku si
+        /// zapisuje každý blok.
+        /// </summary>
+        private void NastavitVysku()
+        {
+            if (workspace == null) return;
+            workspace.Kalibrovat();
+        }
+
+        /// <summary>
+        /// Změří výšku očí znovu, hned teď. Pro operátora u klávesnice,
+        /// kdyby se participant přesunul uprostřed session.
+        /// </summary>
+        public void PrekalibrovatVysku()
+        {
+            if (workspace == null)
+            {
+                Debug.LogWarning("[TrialManager] Není přiřazený WorkspaceLayout.");
+                return;
+            }
+
+            var vyska = workspace.Kalibrovat();
+            if (vyska <= 0f) return;
+
+            // Změna geometrie uprostřed bloku mění podmínky měření. Do dat
+            // to musí jít, jinak by v nich zůstal nevysvětlený skok.
+            if (BlockRunning && _logger != null)
+                _logger.Log(LogEvent.Note,
+                    detail: "vyska prekalibrovana behem bloku: oci=" + vyska.ToString("F2") + "m");
+        }
+
         public void RecenterWorkspace()
         {
             if (workspace == null)
@@ -740,6 +788,8 @@ namespace BP.Core
             }
 
             _tutorialBlok = hlasem ? voiceTutorialBlock : tutorialBlock;
+
+            NastavitVysku();
 
             if (_tutorialBlok.template == null)
             {
@@ -1037,6 +1087,17 @@ namespace BP.Core
                     _logger.Log(LogEvent.Note,
                         detail: "POZOR: sekundarni uloha bezi i v single-task bloku (vyvojove nastaveni)");
             }
+
+            // GEOMETRIE PATŘÍ DO DAT. Výška plochy vůči očím určuje, jak
+            // daleko se sahá, a propisuje se do completion time — bez
+            // záznamu by nešlo poznat, že dva bloky měřily za jiných
+            // podmínek.
+            if (_logger != null && workspace != null && workspace.MaKalibraci)
+                _logger.Log(LogEvent.Note,
+                    detail: "oci=" + workspace.VyskaOci.ToString("F2") + "m stavba="
+                            + (templateVisualizer != null
+                                ? templateVisualizer.transform.position.y.ToString("F2")
+                                : "?") + "m");
 
             if (timer != null) timer.StartBlock();
 

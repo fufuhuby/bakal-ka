@@ -361,6 +361,20 @@ namespace BP.Core
 
             if (_stavText == null) return;
 
+            // POTÍŽ S HLASEM MÁ PŘEDNOST PŘED POČTY. Hlasová podmínka visí na
+            // cizí službě, takže může přestat fungovat, aniž by se v projektu
+            // cokoli změnilo — 9. 10. došel na účtu OpenAI kredit. Aplikace to
+            // hlásila až ve chvíli, kdy se poprvé promluvilo, tedy uprostřed
+            // bloku. Tady je poslední místo, kde se to dá zjistit dřív, než
+            // si participant nasadí brýle.
+            var potiz = PotizHlasu();
+            if (potiz != null)
+            {
+                _stavText.text = "hlas nepojede:  " + potiz;
+                _stavText.color = PanelStyle.Warn;
+                return;
+            }
+
             _stavText.text = klasika == 0 && hlas == 0
                 ? "zatím nic neodehrál"
                 : "hotovo:  klasická " + klasika + "×     hlasová " + hlas + "×";
@@ -368,6 +382,21 @@ namespace BP.Core
             _stavText.color = klasika > 0 && hlas > 0
                 ? PanelStyle.Positive
                 : PanelStyle.TextSecondary;
+        }
+
+        private BP.Input.VoiceRequestSource _hlas;
+
+        /// <summary>
+        /// Co brání hlasu fungovat, nebo null. Zdroj se dohledává za běhu —
+        /// kvůli jedinému textu nemá cenu tahat do scény další odkaz, který
+        /// se dá zapomenout přiřadit.
+        /// </summary>
+        private string PotizHlasu()
+        {
+            if (_hlas == null)
+                _hlas = FindFirstObjectByType<BP.Input.VoiceRequestSource>(FindObjectsInactive.Include);
+
+            return _hlas != null ? _hlas.PotizHlasu : null;
         }
 
         /// <summary>

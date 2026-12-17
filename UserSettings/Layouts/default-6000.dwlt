@@ -19,7 +19,7 @@ MonoBehaviour:
     width: 1704
     height: 967.3334
   m_ShowMode: 4
-  m_Title: Scene
+  m_Title: Project
   m_RootView: {fileID: 2}
   m_MinSize: {x: 875, y: 300}
   m_MaxSize: {x: 10000, y: 10000}
@@ -98,7 +98,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 16
+  controlID: 126
   draggingID: 0
 --- !u!114 &5
 MonoBehaviour:
@@ -145,7 +145,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 112}
   m_MaxSize: {x: 16192, y: 16192}
   vertical: 1
-  controlID: 17
+  controlID: 53
   draggingID: 0
 --- !u!114 &7
 MonoBehaviour:
@@ -224,7 +224,7 @@ MonoBehaviour:
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
-  controlID: 27
+  controlID: 54
   draggingID: 0
 --- !u!114 &10
 MonoBehaviour:
@@ -682,30 +682,13 @@ MonoBehaviour:
     m_IsLocked: 0
   m_LastLocalAssetsSearchArea: 1
   m_FolderTreeState:
-    scrollPos: {x: 0, y: 79}
+    scrollPos: {x: 0, y: 152.66669}
     m_SelectedIDs:
-    - m_rawData: 568105584918862332
+    - m_rawData: 568105584918862350
     m_LastClickedID:
-      m_rawData: 568105584918862332
+      m_rawData: 568105584918862350
     m_ExpandedIDs:
     - m_rawData: 0
-    - m_rawData: 568105584918873762
-    - m_rawData: 568105584918873764
-    - m_rawData: 568105584918873766
-    - m_rawData: 568105584918873768
-    - m_rawData: 568105584918873770
-    - m_rawData: 568105584918873772
-    - m_rawData: 568105584918873774
-    - m_rawData: 568105584918873776
-    - m_rawData: 568105584918873778
-    - m_rawData: 568105584918873780
-    - m_rawData: 568105584918873782
-    - m_rawData: 568105584918873784
-    - m_rawData: 568105584918873786
-    - m_rawData: 568105584918873788
-    - m_rawData: 568105584918873790
-    - m_rawData: 568105584918873792
-    - m_rawData: 568105584918873794
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -739,23 +722,6 @@ MonoBehaviour:
       m_rawData: 0
     m_ExpandedIDs:
     - m_rawData: 0
-    - m_rawData: 568105584918873762
-    - m_rawData: 568105584918873764
-    - m_rawData: 568105584918873766
-    - m_rawData: 568105584918873768
-    - m_rawData: 568105584918873770
-    - m_rawData: 568105584918873772
-    - m_rawData: 568105584918873774
-    - m_rawData: 568105584918873776
-    - m_rawData: 568105584918873778
-    - m_rawData: 568105584918873780
-    - m_rawData: 568105584918873782
-    - m_rawData: 568105584918873784
-    - m_rawData: 568105584918873786
-    - m_rawData: 568105584918873788
-    - m_rawData: 568105584918873790
-    - m_rawData: 568105584918873792
-    - m_rawData: 568105584918873794
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -784,9 +750,9 @@ MonoBehaviour:
       m_ResourceFile: 
   m_ListAreaState:
     m_SelectedInstanceIDs:
-    - m_rawData: 568105584918903964
+    - m_rawData: 568105584918864664
     m_LastClickedEntityId:
-      m_rawData: 568105584918903964
+      m_rawData: 568105584918864664
     m_HadKeyboardFocusLastEvent: 0
     m_ExpandedInstanceIDs: []
     m_RenameOverlay:
@@ -843,7 +809,7 @@ MonoBehaviour:
     x: 1.3333334
     y: 86
     width: 1311
-    height: 522
+    height: 284
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -865,7 +831,7 @@ MonoBehaviour:
   m_ShowGizmos: 0
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
-  m_TargetSize: {x: 1966.5, y: 751.5}
+  m_TargetSize: {x: 1966.5, y: 394.5}
   m_TextureFilterMode: 0
   m_TextureHideFlags: 61
   m_RenderIMGUI: 1
@@ -882,8 +848,8 @@ MonoBehaviour:
     vZoomLockedByDefault: 0
     m_HBaseRangeMin: -655.5
     m_HBaseRangeMax: 655.5
-    m_VBaseRangeMin: -250.5
-    m_VBaseRangeMax: 250.5
+    m_VBaseRangeMin: -131.5
+    m_VBaseRangeMax: 131.5
     m_HAllowExceedBaseRangeMin: 1
     m_HAllowExceedBaseRangeMax: 1
     m_VAllowExceedBaseRangeMin: 1
@@ -902,9 +868,9 @@ MonoBehaviour:
       x: 0
       y: 21
       width: 1311
-      height: 501
+      height: 263
     m_Scale: {x: 1, y: 1}
-    m_Translation: {x: 655.5, y: 250.5}
+    m_Translation: {x: 655.5, y: 131.5}
     m_MarginLeft: 0
     m_MarginRight: 0
     m_MarginTop: 0
@@ -912,12 +878,12 @@ MonoBehaviour:
     m_LastShownAreaInsideMargins:
       serializedVersion: 2
       x: -655.5
-      y: -250.5
+      y: -131.5
       width: 1311
-      height: 501
+      height: 263
     m_MinimalGUI: 1
   m_defaultScale: 1
-  m_LastWindowPixelSize: {x: 1966.5, y: 783}
+  m_LastWindowPixelSize: {x: 1966.5, y: 426}
   m_ClearInEditMode: 1
   m_NoCameraWarning: 1
   m_LowResolutionForAspectRatios: 00000000000000000000
@@ -1384,9 +1350,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: -0.8927539, y: 0.34586212, z: 1.2244724}
+    m_Target: {x: 0, y: 1.42, z: 0.3699792}
     speed: 2
-    m_Value: {x: -0.8927539, y: 0.34586212, z: 1.2244724}
+    m_Value: {x: 0, y: 1.42, z: 0.3699792}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1437,9 +1403,9 @@ MonoBehaviour:
     speed: 2
     m_Value: {x: -0.256322, y: 0.2396097, z: -0.065749384, w: -0.93411356}
   m_Size:
-    m_Target: 5.1369147
+    m_Target: 4.6738424
     speed: 2
-    m_Value: 5.1369147
+    m_Value: 4.6738424
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1522,27 +1488,7 @@ MonoBehaviour:
       m_LastClickedID:
         m_rawData: 0
       m_ExpandedIDs:
-      - m_rawData: 568105589213291502
-      - m_rawData: 568105589213291514
-      - m_rawData: 568105589213701910
-      - m_rawData: 568105589213705114
-      - m_rawData: 568105589213705538
-      - m_rawData: 568105589213707838
-      - m_rawData: 568105589213712600
-      - m_rawData: 568105589213715804
-      - m_rawData: 568105589213716224
-      - m_rawData: 568105589213718532
-      - m_rawData: 568105589213745678
-      - m_rawData: 568105589213748882
-      - m_rawData: 568105589213749302
-      - m_rawData: 568105589213751560
-      - m_rawData: 568105589213756020
-      - m_rawData: 568105584918903966
-      - m_rawData: 568105584918905234
-      - m_rawData: 568105584918905374
-      - m_rawData: 568105584918906552
-      - m_rawData: 568105584918906618
-      - m_rawData: 568105584918907584
+      - m_rawData: 568105589213756044
       m_RenameOverlay:
         m_UserAcceptedRename: 0
         m_Name: 

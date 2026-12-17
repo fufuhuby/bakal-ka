@@ -47,6 +47,17 @@ namespace BP.Secondary
                  "průmět a byl by tím pádem hůř postřehnutelný než ostatní.")]
         [SerializeField] private bool faceHead = true;
 
+        [Tooltip("Jak velkou část prstence terče zabírají, ve stupních. " +
+                 "360 = celý kruh, menší = jen horní oblouk nad stavbou.\n\n" +
+                 "CELÝ KRUH POSÍLAL TERČE DO KLÍNA. Osa vede od očí dolů ke " +
+                 "stavbě, takže spodní půlka prstence končila 50–70° pod " +
+                 "obzorem a jen 22–30 cm před hrudníkem — přímo tam, kudy " +
+                 "jdou ruce ke stavbě. Oblouk drží terče nad stavbou a po " +
+                 "stranách. Úhel od stavby zůstává všem stejný, takže se " +
+                 "metodika nemění; jen se netestuje dolní periferie.")]
+        [Range(90f, 360f)]
+        [SerializeField] private float rozsahOblouku = 200f;
+
         [Header("Kontrola")]
         [Tooltip("Rozmístit hned po startu. Při měření až po přecentrování " +
                  "pracoviště, kdy už participant stojí, jak má.")]
@@ -110,11 +121,22 @@ namespace BP.Secondary
             var cosE = Mathf.Cos(ecc);
             var sinE = Mathf.Sin(ecc);
 
+            // Celý kruh: terče rovnoměrně dokola, posunuté o ringPhase.
+            // Oblouk: rovnoměrně od jedné strany přes vrchol ke druhé, se
+            // středem nahoře (90° = nad stavbou). Konce oblouku se
+            // započítávají, takže krajní terče leží přesně na jeho hranách.
+            var celyKruh = rozsahOblouku >= 359.9f;
+
             for (var i = 0; i < count; i++)
             {
                 var child = transform.GetChild(i);
 
-                var ring = (ringPhase + i * 360f / count) * Mathf.Deg2Rad;
+                var stupne = celyKruh
+                    ? ringPhase + i * 360f / count
+                    : 90f - rozsahOblouku * 0.5f
+                      + (count > 1 ? i * rozsahOblouku / (count - 1) : rozsahOblouku * 0.5f);
+
+                var ring = stupne * Mathf.Deg2Rad;
                 var side = right * Mathf.Cos(ring) + up * Mathf.Sin(ring);
                 var dir = axis * cosE + side * sinE;
 

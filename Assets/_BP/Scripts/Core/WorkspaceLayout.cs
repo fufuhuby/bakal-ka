@@ -15,8 +15,17 @@ namespace BP.Core
     /// délka dosahu se propisuje přímo do completion time, tedy do měřené
     /// veličiny.
     ///
-    /// Výška se ZÁMĚRNĚ nemění: stůl má odpovídat reálné výšce pracovní desky,
-    /// ne výšce očí.
+    /// VÝŠKA SE ODVOZUJE OD OČÍ, ne od podlahy. Dřív seděla stavební plocha
+    /// pevně 1,17 m nad podlahou, což ve stoje vycházelo pohodlně (48 cm pod
+    /// očima), ale vsedě skončila přesně v úrovni očí a sahalo se na ni
+    /// nahoru. Periferní terče se přitom od začátku rozmisťují od hlavy,
+    /// takže se obojí rozcházelo.
+    ///
+    /// Výška vůči očím přitom není kosmetika: určuje, jak daleko se sahá
+    /// a kolik pohybu hlavou se udělá, a propisuje se tím do completion
+    /// time. Proto se měří JEDNOU za session a drží se po celou dobu —
+    /// kdyby se přeměřovala při každém bloku, stačilo by si mezi bloky
+    /// sednout a geometrie měření by se změnila uprostřed.
     /// </summary>
     public class WorkspaceLayout : MonoBehaviour
     {
@@ -39,8 +48,32 @@ namespace BP.Core
                  "přecentruje naslepo (sekundy).")]
         [SerializeField] private float trackingTimeout = 5f;
 
+        [Header("Výška")]
+        [Tooltip("Jak hluboko pod očima má ležet stavební plocha (metry).\n\n" +
+                 "0,30 = síť asi 25° a inventář 22° pod obzorem, tedy uprostřed " +
+                 "pásma 15–30°, kam se na pracovní plochu dívá pohodlně. " +
+                 "Při 0,45 seděla síť na 35° — spíš pohled do klína než na " +
+                 "to hlavní, co má být vidět.\n\n" +
+                 "Výš to nejde bez následků: terče se drží kolem osy " +
+                 "pohledu na síť a s ní se zvedají nad obzor.")]
+        [SerializeField] private float odstupPodOcima = 0.30f;
+
+        [Tooltip("Podle čeho se odstup počítá — obvykle BuildAnchor. " +
+                 "Bez něj se bere počátek pracoviště, což je u podlahy " +
+                 "a odstup by pak neznamenal to, co říká.")]
+        [SerializeField] private Transform vyskovaReference;
+
         private Vector3 _originalPosition;
         private Quaternion _originalRotation;
+
+        private float _vyskaOci;
+        private bool _maKalibraci;
+
+        /// <summary>Naměřená výška očí, nebo 0, když se ještě neměřila.</summary>
+        public float VyskaOci => _vyskaOci;
+
+        /// <summary>Byla výška změřena?</summary>
+        public bool MaKalibraci => _maKalibraci;
 
         private void Awake()
         {
@@ -121,12 +154,83 @@ namespace BP.Core
             if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
             forward.Normalize();
 
-            var headGround = new Vector3(head.position.x, transform.position.y, head.position.z);
+            // Dokud se výška nezměřila, zůstává ta ze scény — lepší než
+            // posadit pracoviště podle polohy hlavy, která se teprve ustaluje.
+            var y = _maKalibraci ? CilovaVyskaKorene() : transform.position.y;
+            var headGround = new Vector3(head.position.x, y, head.position.z);
 
             transform.position = headGround + forward * forwardDistance;
 
             if (matchHeadYaw)
                 transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+        }
+
+        /// <summary>
+        /// Změří výšku očí a od té chvíle se podle ní sází pracoviště.
+        ///
+        /// Volá se jednou na začátku session, kdy participant stojí nebo
+        /// sedí tak, jak bude měřit. Vrací naměřenou výšku, ať ji má kdo
+        /// zapsat do dat.
+        /// </summary>
+        public float Kalibrovat()
+        {
+            if (head == null)
+            {
+                Debug.LogWarning("[WorkspaceLayout] Není nastavená hlava — kalibrace přeskočena.", this);
+                return 0f;
+            }
+
+            // BEZ REFERENCE SE RADĚJI NEKALIBRUJE. Odstup se počítá od ní;
+            // kdyby chyběla, bral by se počátek pracoviště u podlahy a celá
+            // stavební plocha by skončila sedmdesát centimetrů NAD očima.
+            // Tichý nesmysl je horší než ponechaná výška ze scény.
+            if (vyskovaReference == null)
+            {
+                Debug.LogError("[WorkspaceLayout] Chybí výšková reference (BuildAnchor) — "
+                               + "výška se nekalibruje a zůstává ze scény.", this);
+                return 0f;
+            }
+
+            _vyskaOci = head.position.y;
+            _maKalibraci = true;
+
+            RecenterToHead();
+
+            Debug.Log("[WorkspaceLayout] Výška očí " + _vyskaOci.ToString("F2")
+                      + " m, stavební plocha " + (_vyskaOci - odstupPodOcima).ToString("F2") + " m.");
+            return _vyskaOci;
+        }
+
+        /// <summary>
+        /// Nastaví dříve naměřenou výšku, aniž by se měřila znovu.
+        ///
+        /// TÍMHLE SE DRŽÍ GEOMETRIE KONSTANTNÍ MEZI PODMÍNKAMI: hlasová
+        /// a klasická session téhož participanta musí mít plochu ve stejné
+        /// výšce, jinak by se rozdíl mezi nimi zčásti měřil na tom, že si
+        /// mezitím sedl.
+        /// </summary>
+        public void PouzitVysku(float vyskaOci)
+        {
+            if (vyskaOci <= 0f) return;
+
+            _vyskaOci = vyskaOci;
+            _maKalibraci = true;
+            RecenterToHead();
+        }
+
+        /// <summary>
+        /// Kam posadit počátek pracoviště, aby stavební plocha vyšla
+        /// odstupPodOcima pod očima.
+        /// </summary>
+        private float CilovaVyskaKorene()
+        {
+            // Jak vysoko nad počátkem reference leží. Počítá se ve světových
+            // jednotkách, takže případné měřítko pracoviště nevadí.
+            var nadPocatkem = vyskovaReference != null
+                ? vyskovaReference.position.y - transform.position.y
+                : 0f;
+
+            return _vyskaOci - odstupPodOcima - nadPocatkem;
         }
 
         /// <summary>Vrátí pracoviště na pozici, kde bylo při startu scény.</summary>

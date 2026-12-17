@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using BP.Core;
 using BP.Logging;
 using UnityEngine;
@@ -61,6 +62,25 @@ namespace BP.Input
                  "gpt-4o-transcribe místo staršího whisper-1: na češtinu " +
                  "komolí znatelně míň, a endpoint i pole formuláře jsou " +
                  "stejné, takže je to výměna jednoho řetězce.")]
+        /// <summary>Čím se přepisuje řeč.</summary>
+        public enum Rozpoznavac
+        {
+            /// <summary>Offline přímo v brýlích. Bez sítě, bez kreditu.</summary>
+            Vosk,
+
+            /// <summary>Přes internet (gpt-4o-transcribe). Záloha.</summary>
+            OpenAI
+        }
+
+        [Header("Rozpoznávání")]
+        [Tooltip("Vosk = offline v brýlích (výchozí). OpenAI = přes internet, " +
+                 "potřebuje klíč a kredit. Nechané obojí, aby šlo porovnat " +
+                 "na stejných povelech a v nouzi přepnout zpět.\n\n" +
+                 "POZOR PŘI MĚŘENÍ: rozpoznávač je součástí hlasové podmínky " +
+                 "(jiná odezva, jiná přesnost). Všichni participanti musí mít " +
+                 "stejný — do logu každého bloku se zapisuje, který to byl.")]
+        [SerializeField] private Rozpoznavac rozpoznavac = Rozpoznavac.Vosk;
+
         [SerializeField] private string model = "gpt-4o-transcribe";
         [SerializeField] private string language = "cs";
 
@@ -114,19 +134,24 @@ namespace BP.Input
                  "dostává ticho a vymýšlí si na něm povely, které nikdo neřekl.")]
         [SerializeField] private float minSpeechPeak = 0.02f;
 
-        [Tooltip("Jak dlouhé ticho ukončí promluvu. POZOR: je to zároveň " +
-                 "nejdelší pauza, jakou si participant může dovolit MEZI SLOVY. " +
-                 "Při 0,45 s se „velká červená kostka\" rozpadla na tři kusy " +
-                 "a musel mluvit jako kulomet.\n\n" +
-                 "0,75 s nestačilo ani při klidném tempu: v měření 18. 9. se " +
-                 "„oranžový osmistěn\" rozpadl na „Oranžový\" (chybí tvar) " +
-                 "a „osmistěn\" (chybí barva). 1,1 s dává nad tou pauzou " +
-                 "rezervu.\n\n" +
-                 "CENA: o tuhle dobu se každý povel odešle později, a protože " +
-                 "se sem započítává, PRODLUŽUJE naměřený čas hlasové podmínky. " +
-                 "Rozpadlá věta ale stojí celé zopakování povelu, takže je to " +
-                 "pořád výhodná výměna — jen se o ní musí vědět.")]
-        [SerializeField] private float silenceToEnd = 1.1f;
+        [Tooltip("Jak dlouhé ticho ukončí promluvu.\n\n" +
+                 "TUHLE PAUZU PLATÍ KAŽDÝ POVEL. Přičítá se k naměřenému času " +
+                 "hlasové podmínky, takže je to nejdražší jediné číslo v celém " +
+                 "vstupu — při osmi objektech na blok jde o osminásobek.\n\n" +
+                 "Bývala 1,1 s, protože při 0,45 s se věty rozpadaly: " +
+                 "„oranžový osmistěn\" se rozlomil na „Oranžový\" (chybí tvar) " +
+                 "a „osmistěn\" (chybí barva). Čekáním se to ale řešilo ze " +
+                 "špatné strany — menšina rozpadlých vět zdražovala všechny " +
+                 "ostatní. Rozpadlé věty teď slepuje sletovaciOkno, takže " +
+                 "tady může být krátká pauza.")]
+        [SerializeField] private float silenceToEnd = 0.5f;
+
+        [Tooltip("Jak dlouho se čeká na dovětek k neúplnému povelu. Když " +
+                 "promluva nese jen barvu nebo jen tvar, není to chyba — je " +
+                 "to půlka věty a druhá půlka obvykle přijde hned za ní.\n\n" +
+                 "Delší okno slepí i pomalejší mluvčí, ale drží úlomek dál " +
+                 "a zvyšuje šanci, že se přilepí k něčemu, co s ním nesouvisí.")]
+        [SerializeField] private float sletovaciOkno = 2.5f;
 
         [Tooltip("Kolik zvuku před začátkem řeči se přibalí. Bez náběhu chybí " +
                  "první hláska a z „kostka“ zbude „ostka“.")]
@@ -141,6 +166,12 @@ namespace BP.Input
                  "se do tří sekund nevešla a celý povel zmizel — vypadalo to, " +
                  "že mikrofon neslyšel.")]
         [SerializeField] private float maxSpeechSeconds = 5f;
+
+        [Tooltip("Při startu aplikace ověřit, že hlas vůbec pojede — klíč, " +
+                 "kredit i síť. Stojí to zlomek haléře za spuštění a ušetří " +
+                 "to session, která by se rozsypala až s participantem " +
+                 "v brýlích.")]
+        [SerializeField] private bool overitPriStartu = true;
 
         [Header("Hlídač mikrofonu")]
         [Tooltip("Po kolika sekundách úplného ticha se zkusí jiné zařízení. " +
@@ -183,6 +214,21 @@ namespace BP.Input
         private float _noiseFloor = 0.005f;
         private float _speechPeak;
 
+        // ---- Slepování rozpadlých vět ----
+        //
+        // Povelový jazyk je uzavřený: barva, tvar a případně velikost. Díky
+        // tomu se pozná, že promluva NENÍ chyba, ale půlka věty — a dá se
+        // počkat na zbytek místo odmítnutí. Bez toho se musela držet dlouhá
+        // pauza na konci každé promluvy, což platil každý povel.
+        private string _zbytek;
+        private float _zbytekDo;
+
+        private readonly VoskPrepis _vosk = new VoskPrepis();
+
+        // Nejnižší jistota slova v poslední promluvě (jen Vosk). Jde do logu,
+        // aby šel podle dat nastavit práh, pod kterým se povel zahodí.
+        private float _jistota = 1f;
+
         private bool _requestInFlight;
         private string _apiKey;
         private TrialLogger _logger;
@@ -212,7 +258,31 @@ namespace BP.Input
         private int _koloHledani;
 
         /// <summary>Je vstup připravený? Když ne, hlasová podmínka nepojede.</summary>
-        public bool IsReady => _ring != null && !string.IsNullOrEmpty(_apiKey);
+        public bool IsReady => _ring != null
+                               && (rozpoznavac == Rozpoznavac.Vosk
+                                   ? _vosk.Pripraveno
+                                   : !string.IsNullOrEmpty(_apiKey));
+
+        /// <summary>
+        /// Co brání hlasu fungovat, nebo null, když je všechno v pořádku.
+        ///
+        /// ČTE TO NABÍDKA, aby se problém ukázal PŘED startem session, ne až
+        /// uprostřed bloku. Hlasová podmínka závisí na cizí službě, takže
+        /// může přestat fungovat, aniž by se v projektu cokoli změnilo —
+        /// 9. 10. došel na účtu kredit a aplikace na to hlásila „chyba
+        /// spojení", takže se problém hledal v síti, která byla v pořádku.
+        /// </summary>
+        public string PotizHlasu { get; private set; }
+
+        public event Action<string> PotizZmenena;
+
+        private void NastavitPotiz(string potiz)
+        {
+            if (PotizHlasu == potiz) return;
+
+            PotizHlasu = potiz;
+            if (PotizZmenena != null) PotizZmenena(potiz);
+        }
 
         /// <summary>Logger běžícího bloku. Nastavuje TrialManager.</summary>
         public void SetLogger(TrialLogger logger) => _logger = logger;
@@ -221,7 +291,7 @@ namespace BP.Input
         {
             _apiKey = apiKeyFile != null ? apiKeyFile.text.Trim() : "";
 
-            if (string.IsNullOrEmpty(_apiKey))
+            if (rozpoznavac == Rozpoznavac.OpenAI && string.IsNullOrEmpty(_apiKey))
                 Debug.LogError("[Voice] Chybí OpenAI klíč — přiřaď apiKeyFile. "
                                + "Hlasová podmínka bez něj nepojede.", this);
         }
@@ -268,12 +338,18 @@ namespace BP.Input
                 // a hluchý mikrofon by se poznal až podle toho, že celý blok
                 // neobsahuje jediný povel.
                 Zaloguj(LogEvent.Note, "mikrofon=\"" + _device + "\"");
+
+                // KTERÝ ROZPOZNÁVAČ, PATŘÍ DO DAT. Odezva i přesnost hlasové
+                // podmínky na něm závisí — bez tohohle řádku by se bloky
+                // s Voskem a s OpenAI v datech nedaly rozlišit.
+                Zaloguj(LogEvent.Note, "rozpoznavac=" + rozpoznavac);
             }
             else
             {
                 // Rozdělaná promluva se zahodí, ať se nedopošle do dalšího bloku.
                 _speaking = false;
                 _cekaNaOdeslani = null;
+                _zbytek = null;
                 Hlaska("");
             }
         }
@@ -473,6 +549,63 @@ namespace BP.Input
         }
 
         /// <summary>
+        /// Dá se podle povelu jednat, nebo je to půlka věty?
+        ///
+        /// Velikost se počítá jen v bloku, který ji řeší — jinde je „modrá
+        /// kostka" úplný povel a čekat na dovětek by nemělo na co.
+        /// </summary>
+        private bool Uplny(VoiceCommand p)
+        {
+            if (p.Intent == VoiceIntent.Reveal || p.Intent == VoiceIntent.Undo) return true;
+            if (p.Intent != VoiceIntent.Create) return false;
+            return !_requiresSize || p.HasSize;
+        }
+
+        /// <summary>
+        /// Rozebere promluvu a případně ji slepí s předchozím úlomkem.
+        ///
+        /// NOVÝ ÚLOMEK SE ZKOUŠÍ VŽDYCKY NEJDŘÍV SÁM. Kdyby se slepovalo
+        /// přednostně, oprava by se rozbila: po „modrá" a následném
+        /// „červená kostka" by vznikla věta se dvěma barvami, kterou parser
+        /// správně odmítá — a participant by se nedovolal ani opravou.
+        /// Takhle se slepuje jen tehdy, když nová promluva sama o sobě
+        /// nestačí, takže oprava vždycky vyhraje nad slepením.
+        /// </summary>
+        private VoiceCommand Slozit(string prepis, out string slepeno)
+        {
+            slepeno = null;
+
+            var prikaz = CzechCommandParser.Parse(prepis);
+            if (Uplny(prikaz))
+            {
+                _zbytek = null;
+                return prikaz;
+            }
+
+            if (!string.IsNullOrEmpty(_zbytek) && Time.realtimeSinceStartup <= _zbytekDo)
+            {
+                var spojeny = _zbytek + " " + prepis;
+                var slouceny = CzechCommandParser.Parse(spojeny);
+
+                if (Uplny(slouceny))
+                {
+                    slepeno = spojeny;
+                    _zbytek = null;
+
+                    if (logToConsole) Debug.Log("[Voice] Slepeno: \"" + spojeny + "\".");
+                    return slouceny;
+                }
+            }
+
+            // Úlomek se drží dál. Do dat jde tak jako tak přes původní větev
+            // s důvodem — neúplná promluva, která se nikdy nedoplní, je
+            // skutečně nepovedený povel a nemá z nich zmizet.
+            _zbytek = prepis;
+            _zbytekDo = Time.realtimeSinceStartup + sletovaciOkno;
+            return prikaz;
+        }
+
+        /// <summary>
         /// Hlídá, jestli z mikrofonu vůbec něco chodí, a když ne, zkusí jiný.
         ///
         /// Mlčení participanta se za poruchu nepovažuje: časovač osvěžuje
@@ -658,6 +791,15 @@ namespace BP.Input
 
         private IEnumerator Poslat(byte[] wav, float delkaPromluvy, float spicka, float sum)
         {
+            // JEDINÉ MÍSTO, KDE SE ROZPOZNÁVAČE LIŠÍ. Detekce řeči, fronta,
+            // slepování rozpadlých vět, parser i zápis do logu jsou pro oba
+            // společné — porovnávají se tedy opravdu jen rozpoznávače.
+            if (rozpoznavac == Rozpoznavac.Vosk)
+            {
+                yield return PrepsatVoskem(wav, delkaPromluvy, spicka, sum);
+                yield break;
+            }
+
             var zacatek = Time.realtimeSinceStartup;
 
             var form = new WWWForm();
@@ -697,16 +839,21 @@ namespace BP.Input
 
                 if (req.result != UnityWebRequest.Result.Success)
                 {
-                    // Síť je jediná část hlasové podmínky, kterou nemáme pod
-                    // kontrolou. Do logu jde i důvod, aby šlo v datech poznat
-                    // výpadek od skutečného nerozpoznání.
-                    Zaloguj(LogEvent.VoiceRejected,
-                        "sit selhala: " + req.error + " po " + latence.ToString("F2") + "s");
+                    var potiz = PopsatPotiz(req);
 
-                    Debug.LogError("[Voice] " + req.error, this);
-                    Hlaska("chyba spojení");
+                    Zaloguj(LogEvent.VoiceRejected,
+                        "pozadavek selhal: " + potiz + " http=" + req.responseCode
+                        + " (" + req.error + ") po " + latence.ToString("F2") + "s");
+
+                    Debug.LogError("[Voice] " + potiz + " — http " + req.responseCode
+                                   + ", " + req.error, this);
+                    NastavitPotiz(potiz);
+                    Hlaska(potiz);
                     yield break;
                 }
+
+                // Povedlo se — případná dřívější potíž je pryč.
+                NastavitPotiz(null);
 
                 var odpoved = JsonUtility.FromJson<WhisperOdpoved>(req.downloadHandler.text);
                 var prepis = odpoved != null ? odpoved.text : null;
@@ -716,6 +863,173 @@ namespace BP.Input
                               + " s reci, rozpoznani " + latence.ToString("F2") + " s)");
 
                 Zpracuj(prepis, delkaPromluvy, latence, spicka, sum);
+            }
+        }
+
+        /// <summary>
+        /// Přepis offline. Protějšek odeslání do OpenAI.
+        /// </summary>
+        private IEnumerator PrepsatVoskem(byte[] wav, float delkaPromluvy, float spicka, float sum)
+        {
+            var zacatek = Time.realtimeSinceStartup;
+
+            if (!_vosk.Pripraveno)
+            {
+                _requestInFlight = false;
+                var duvod = _vosk.Chyba ?? "hlas se načítá";
+                Zaloguj(LogEvent.VoiceRejected, "vosk neni pripraveny: " + duvod);
+                Hlaska(duvod);
+                yield break;
+            }
+
+            // WAV má 44bajtovou hlavičku (viz Wav), za ní 16bit PCM mono —
+            // přesně to, co Vosk bere.
+            var pcm = new short[(wav.Length - 44) / 2];
+            Buffer.BlockCopy(wav, 44, pcm, 0, pcm.Length * 2);
+
+            var uloha = Task.Run(() => _vosk.Prepsat(pcm));
+            while (!uloha.IsCompleted) yield return null;
+
+            var latence = Time.realtimeSinceStartup - zacatek;
+            _requestInFlight = false;
+
+            // Co se nastřádalo během přepisu, jde na řadu hned teď —
+            // stejně jako u OpenAI.
+            if (_cekaNaOdeslani != null)
+            {
+                var dalsi = _cekaNaOdeslani;
+                var delka = _cekaDelka;
+                var spickaFronty = _cekaSpicka;
+                var sumFronty = _cekaSum;
+                _cekaNaOdeslani = null;
+                Odeslat(dalsi, delka, spickaFronty, sumFronty);
+            }
+
+            if (uloha.IsFaulted)
+            {
+                var vyjimka = uloha.Exception != null ? uloha.Exception.GetBaseException().Message : "?";
+                Zaloguj(LogEvent.VoiceRejected, "vosk selhal: " + vyjimka);
+                Debug.LogError("[Vosk] Přepis selhal: " + vyjimka, this);
+                Hlaska("chyba rozpoznávání");
+                yield break;
+            }
+
+            var prepis = VoskPrepis.Rozebrat(uloha.Result, out _jistota);
+
+            if (logToConsole)
+                Debug.Log("[Vosk] \"" + prepis + "\"  (" + delkaPromluvy.ToString("F2")
+                          + " s reci, prepis " + (latence * 1000f).ToString("F0")
+                          + " ms, jistota " + _jistota.ToString("F2") + ")");
+
+            Zpracuj(prepis, delkaPromluvy, latence, spicka, sum);
+        }
+
+        /// <summary>
+        /// Přeloží selhání požadavku na větu, která říká, co se vlastně stalo.
+        ///
+        /// PROČ TO NENÍ JEDNA HLÁŠKA PRO VŠECHNO: „chyba spojení" se dřív
+        /// vypisovala i na vyčerpaný kredit, neplatný klíč a výpadek OpenAI.
+        /// Tři různé příčiny, tři různá řešení — a žádné z nich není v síti,
+        /// kde se podle té hlášky hledá.
+        /// </summary>
+        private static string PopsatPotiz(UnityWebRequest req)
+        {
+            var telo = req.downloadHandler != null ? req.downloadHandler.text : "";
+            if (telo == null) telo = "";
+
+            // Odpověď se serveru vrátila, jen nesla chybu — to poznáme podle
+            // stavového kódu a je to přesnější než cokoli z req.error.
+            switch (req.responseCode)
+            {
+                case 401: return "neplatný klíč OpenAI";
+                case 403: return "klíč nemá oprávnění";
+                case 404: return "model není dostupný";
+                case 413: return "nahrávka je příliš velká";
+                case 429:
+                    return telo.Contains("insufficient_quota") || telo.Contains("credit")
+                        ? "došel kredit OpenAI"
+                        : "příliš mnoho požadavků";
+                case 500:
+                case 502:
+                case 503:
+                case 504: return "OpenAI neodpovídá";
+            }
+
+            if (req.responseCode > 0) return "OpenAI vrátilo chybu " + req.responseCode;
+
+            var chyba = req.error ?? "";
+            if (chyba.IndexOf("imeout", StringComparison.OrdinalIgnoreCase) >= 0)
+                return "síť neodpovídá";
+
+            return "síť nedostupná";
+        }
+
+        private void Start()
+        {
+            if (rozpoznavac == Rozpoznavac.Vosk) StartCoroutine(PripravitVosk());
+            else if (overitPriStartu) StartCoroutine(Overit());
+        }
+
+        /// <summary>
+        /// Načte offline model hned při startu aplikace — stejně jako se
+        /// tu rozbíhá mikrofon. Kdyby se načítal až s prvním povelem,
+        /// participant by čekal vteřinu dvě na první objekt a měřilo by se to.
+        /// </summary>
+        private IEnumerator PripravitVosk()
+        {
+            NastavitPotiz("hlas se načítá");
+            yield return _vosk.Pripravit(sampleRate);
+            NastavitPotiz(_vosk.Pripraveno ? null : _vosk.Chyba);
+        }
+
+        private void OnDestroy()
+        {
+            _vosk.Uvolnit();
+        }
+
+        /// <summary>
+        /// Jedno krátké volání při startu, které zjistí, jestli hlas pojede.
+        ///
+        /// Posílá se třetina vteřiny ticha. Rozpoznávání z toho nic nevrátí,
+        /// ale projde celou cestou — klíč, síť i účtování — a to je přesně
+        /// to, co potřebujeme vědět dřív, než někoho posadíme do brýlí.
+        /// Volání zdarma (třeba výpis modelů) by nestačilo: s prázdným
+        /// kreditem vrací vesele 200.
+        /// </summary>
+        private IEnumerator Overit()
+        {
+            if (string.IsNullOrEmpty(_apiKey))
+            {
+                NastavitPotiz("chybí klíč OpenAI");
+                yield break;
+            }
+
+            var ticho = new float[sampleRate / 3];
+
+            var form = new WWWForm();
+            form.AddBinaryData("file", Wav(ticho, sampleRate), "kontrola.wav", "audio/wav");
+            form.AddField("model", model);
+            form.AddField("language", "cs");
+
+            using (var req = UnityWebRequest.Post(
+                       "https://api.openai.com/v1/audio/transcriptions", form))
+            {
+                req.SetRequestHeader("Authorization", "Bearer " + _apiKey);
+                req.timeout = 15;
+
+                yield return req.SendWebRequest();
+
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    NastavitPotiz(null);
+                    if (logToConsole) Debug.Log("[Voice] Kontrola při startu: v pořádku.");
+                    yield break;
+                }
+
+                var potiz = PopsatPotiz(req);
+                NastavitPotiz(potiz);
+                Debug.LogError("[Voice] Hlas nepojede: " + potiz
+                               + " (http " + req.responseCode + ").", this);
             }
         }
 
@@ -738,7 +1052,8 @@ namespace BP.Input
                            + " rozpoznani=" + latence.ToString("F2") + "s"
                            + " hlasitost=" + spicka.ToString("F4")
                            + " sum=" + sum.ToString("F4")
-                           + " prah=" + Mathf.Max(speechRms, _noiseFloor * speechToNoise).ToString("F4");
+                           + " prah=" + Mathf.Max(speechRms, _noiseFloor * speechToNoise).ToString("F4")
+                           + (rozpoznavac == Rozpoznavac.Vosk ? " jistota=" + _jistota.ToString("F2") : "");
 
             if (DebugChanged != null)
                 DebugChanged("hlasitost " + spicka.ToString("F4")
@@ -757,7 +1072,8 @@ namespace BP.Input
                 return;
             }
 
-            var prikaz = CzechCommandParser.Parse(prepis);
+            var prikaz = Slozit(prepis, out var slepeno);
+            if (slepeno != null) spolecne += " slepeno=\"" + slepeno + "\"";
 
             switch (prikaz.Intent)
             {

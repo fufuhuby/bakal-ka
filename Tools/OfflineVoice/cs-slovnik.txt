@@ -1,0 +1,45 @@
+# Slovník offline rozpoznávání (Vosk). Jen tahle slova umí brýle slyšet.
+#
+# PROČ VŠECHNY TVARY: parser hledá kmeny („modr" pokryje modrá i modrou),
+# ale Vosk musí každé slovo nejdřív rozpoznat celé. Kdyby tu chyběl tvar
+# „modrou", věta „dej mi modrou kostku" by se slyšela jako nejbližší slovo,
+# které tu je — a vznikl by objekt, který nikdo neřekl.
+#
+# PROČ VÝPLŇOVÁ SLOVA: rozpoznávač s pevným slovníkem každý zvuk přiřadí
+# NĚJAKÉMU slovu. Bez „dej", „prosím" apod. by se z nich staly barvy
+# a tvary. Parser je pak tiše ignoruje.
+#
+# Slova, která český model nezná (torus, růžová…), si kompilátor
+# dovysloví přes espeak.
+
+# --- tvary (1. a 4. pád) ---
+krychle krychli
+kostka kostku
+koule kouli kulička kuličku
+jehlan pyramida pyramidu
+osmistěn oktaedr
+torus donut
+válec
+kužel
+
+# --- barvy (rody a 4. pád) ---
+modrá modrý modré modrou
+zelená zelený zelené zelenou
+žlutá žlutý žluté žlutou
+červená červený červené červenou
+fialová fialový fialové fialovou
+oranžová oranžový oranžové oranžovou
+růžová růžový růžové růžovou
+purpurová purpurový purpurové purpurovou
+
+# --- velikosti ---
+malá malý malé malou
+střední
+velká velký velké velkou
+
+# --- další povely ---
+zpět zpátky vrať smaž zruš
+ukaž zobraz plán plánek předlohu
+
+# --- výplňová slova ---
+dej mi prosím chci vytvoř udělej a tak ten tu teď ještě ehm

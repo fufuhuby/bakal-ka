@@ -18440,6 +18440,8 @@ MonoBehaviour:
   matchHeadYaw: 1
   recenterOnStart: 1
   trackingTimeout: 5
+  odstupPodOcima: 0.3
+  vyskovaReference: {fileID: 790418275}
 --- !u!4 &1589947596
 Transform:
   m_ObjectHideFlags: 0
@@ -22153,10 +22155,14 @@ MonoBehaviour:
   speechToNoise: 1.35
   peakMargin: 1
   minSpeechPeak: 0.02
-  silenceToEnd: 1.1
+  silenceToEnd: 0.5
+  sletovaciOkno: 2.5
   preroll: 0.25
   minSpeechSeconds: 0.25
   maxSpeechSeconds: 5
+  overitPriStartu: 1
+  tichoNezPrepnout: 4
+  umrleTicho: 0.0002
   logToConsole: 1
 --- !u!4 &1923437491
 Transform:
@@ -23528,9 +23534,10 @@ MonoBehaviour:
   head: {fileID: 1642108252}
   primaryFocus: {fileID: 790418275}
   eccentricity: 32
-  radius: 0.55
+  radius: 0.62
   ringPhase: 25.7
   faceHead: 1
+  rozsahOblouku: 200
   applyOnStart: 1
 --- !u!1 &2050343588
 GameObject:
