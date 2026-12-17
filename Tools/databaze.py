@@ -323,7 +323,7 @@ def nacti_bloky(db, syrova, okna, jen_zkracena):
 
     for cesta in sorted(glob.glob(os.path.join(syrova, "*.csv"))):
         jmeno = os.path.basename(cesta)
-        if "_souhrn_" in jmeno:
+        if "_souhrn_" in jmeno or not jmeno.startswith("P"):
             continue
 
         hlavicka, _, radky = cti(cesta)

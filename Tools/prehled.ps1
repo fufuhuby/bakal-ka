@@ -13,7 +13,7 @@ function Sestav-Prehled {
 
     # Uklidit vše kromě samotného přehledu.
     Get-ChildItem $Slozka -File -Filter "*.csv" |
-        Where-Object { $_.Name -ne "prehled.csv" } |
+        Where-Object { $_.Name -ne "prehled.csv" -and $_.Name -ne "srovnani_verzi.csv" } |
         ForEach-Object { Move-Item $_.FullName -Destination $syrova -Force }
 
     $radky = New-Object System.Collections.Generic.List[string]
