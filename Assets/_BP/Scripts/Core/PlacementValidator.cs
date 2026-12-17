@@ -45,7 +45,19 @@ namespace BP.Core
         [Tooltip("Vyhodnocovat i rotaci. U rotačně symetrických tvarů nemá smysl.")]
         [SerializeField] private bool evaluateRotation;
 
+        [Tooltip("Do jaké vzdálenosti od cíle se puštěný objekt sám docvakne (m). " +
+                 "Bere se větší z této hodnoty a tolerance šablony.\n\n" +
+                 "Tolerance šablon (2,5 cm) je laděná na ovladače. Rukou se " +
+                 "v logu z brýlí 5 ze 7 položení netrefilo (4–19 cm vedle). " +
+                 "Platí pro obě podmínky stejně; skutečná odchylka se dál " +
+                 "zapisuje do dat.")]
+        [SerializeField] private float prichytavaciPolomer = 0.06f;
+
         public TemplateVisualizer Visualizer => templateVisualizer;
+
+        /// <summary>Skutečně použitá tolerance polohy pro danou šablonu.</summary>
+        public float Tolerance(AssemblyTemplate template)
+            => Mathf.Max(template.positionTolerance, prichytavaciPolomer);
 
         /// <summary>
         /// Vyhodnotí umístění objektu vůči danému kroku šablony.
@@ -68,7 +80,7 @@ namespace BP.Core
             result.PositionError = Vector3.Distance(instance.transform.position, targetPos);
             result.RotationError = Quaternion.Angle(instance.transform.rotation, targetRot);
 
-            var posOk = result.PositionError <= template.positionTolerance;
+            var posOk = result.PositionError <= Tolerance(template);
             var rotOk = !evaluateRotation
                         || template.rotationTolerance <= 0f
                         || result.RotationError <= template.rotationTolerance;
@@ -98,7 +110,7 @@ namespace BP.Core
             if (!instance.Matches(step.shape, step.color, step.size)) return false;
 
             var d = Vector3.Distance(instance.transform.position, templateVisualizer.GetTargetPosition(stepIndex));
-            return d <= template.positionTolerance;
+            return d <= Tolerance(template);
         }
     }
 }

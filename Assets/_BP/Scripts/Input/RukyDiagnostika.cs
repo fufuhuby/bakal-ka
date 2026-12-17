@@ -133,7 +133,7 @@ namespace BP.Input
 
                 var delka = Time.realtimeSinceStartup - s.zacatekStipnuti;
                 string jmeno;
-                var vzdalenost = NejblizsiChytitelny(nf.transform.position, out jmeno);
+                var vzdalenost = NejblizsiChytitelny(Bod(nf), out jmeno);
 
                 Zapsat("prazdne stipnuti ruka=" + Ruka(nf)
                        + " delka=" + delka.ToString("F2", Inv) + "s"
@@ -153,9 +153,8 @@ namespace BP.Input
             var cil = a.interactableObject.transform;
 
             Zapsat("uchop ruka=" + Ruka(nf)
-                   + " zpusob=" + nf.selectionRegion.Value
                    + " objekt=" + cil.name
-                   + " vzdalenost=" + Cm(Vector3.Distance(nf.transform.position, cil.position)));
+                   + " vzdalenost=" + Cm(Vector3.Distance(Bod(nf), cil.position)));
         }
 
         private void Pusteno(Stav s, SelectExitEventArgs a)
@@ -170,6 +169,19 @@ namespace BP.Input
             Zapsat("pusteni ruka=" + Ruka(nf)
                    + " objekt=" + a.interactableObject.transform.name
                    + " drzeno=" + drzeno.ToString("F2", Inv) + "s" + duvod);
+        }
+
+        /// <summary>
+        /// Odkud se měří: bod štípnutí (u ovladače hrot), ne objekt
+        /// interaktoru. Ten sedí v počátku rigu a nehýbe se, takže první
+        /// verze diagnostiky hlásila pořád stejných 88 cm.
+        /// </summary>
+        private static Vector3 Bod(NearFarInteractor nf)
+        {
+            var c = nf.nearInteractionCaster as Component;
+            var caster = c != null ? c.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.Casters.InteractionCasterBase>() : null;
+            if (caster != null && caster.castOrigin != null) return caster.castOrigin.position;
+            return nf.transform.position;
         }
 
         private static float NejblizsiChytitelny(Vector3 bod, out string jmeno)
