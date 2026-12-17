@@ -172,6 +172,13 @@ namespace BP.Secondary
         private float _reactionTimeSum;
         private int _lastIndex = -1;
 
+        /// <summary>
+        /// Zamíchaný „pytlík" terčů: každý se rozsvítí jednou, než přijde
+        /// na řadu další kolo. Čistý los dával v krátkém bloku klidně
+        /// pětkrát tentýž terč a jiný ani jednou.
+        /// </summary>
+        private readonly List<int> _pytlik = new List<int>();
+
         private readonly List<Transform> _effectiveTouchers = new List<Transform>();
 
         private void Awake()
@@ -295,6 +302,7 @@ namespace BP.Secondary
             Misses = 0;
             _reactionTimeSum = 0f;
             _lastIndex = -1;
+            _pytlik.Clear();
 
             foreach (var t in targets) if (t != null) t.ResetToIdle();
 
@@ -369,7 +377,7 @@ namespace BP.Secondary
 
             if (candidates.Count == 0) return;
 
-            var pick = candidates[_random.Next(candidates.Count)];
+            var pick = ZPytliku(candidates);
             _lastIndex = pick;
 
             targets[pick].Activate(responseWindow);
@@ -406,6 +414,41 @@ namespace BP.Secondary
                     detail: "terc=" + pick + " dotykovychBodu=" + ziveBody);
 
             if (TargetActivated != null) TargetActivated(targets[pick]);
+        }
+
+        private int ZPytliku(List<int> kandidati)
+        {
+            // Z pytlíku pryč, co mezitím vypadlo z výběru terčů.
+            _pytlik.RemoveAll(i => _activeSet != null && !_activeSet.Contains(i));
+
+            if (_pytlik.Count == 0)
+            {
+                for (var i = 0; i < targets.Length; i++)
+                    if (targets[i] != null && (_activeSet == null || _activeSet.Contains(i)))
+                        _pytlik.Add(i);
+
+                for (var i = _pytlik.Count - 1; i > 0; i--)
+                {
+                    var j = _random.Next(i + 1);
+                    var x = _pytlik[i]; _pytlik[i] = _pytlik[j]; _pytlik[j] = x;
+                }
+
+                // Nové kolo nezačne terčem, kterým skončilo staré.
+                if (_pytlik.Count > 1 && _pytlik[0] == _lastIndex)
+                {
+                    var x = _pytlik[0]; _pytlik[0] = _pytlik[1]; _pytlik[1] = x;
+                }
+            }
+
+            foreach (var i in _pytlik)
+            {
+                if (!kandidati.Contains(i)) continue;
+                _pytlik.Remove(i);
+                return i;
+            }
+
+            // Žádný z pytlíku teď nejde rozsvítit (ještě dohasíná) — los.
+            return kandidati[_random.Next(kandidati.Count)];
         }
 
         private void ScheduleNext()

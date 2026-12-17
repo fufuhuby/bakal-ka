@@ -154,6 +154,14 @@ namespace BP.Core
                  "první seznámení moc.")]
         [SerializeField] private int tutorialTargetCount = 3;
 
+        [Header("Zkrácená verze")]
+        [Tooltip("Předlohy, ze kterých se ve zkrácené verzi losuje pro klasické " +
+                 "ovládání. Jen bez velikostí, aby byla obtížnost stejná.")]
+        [SerializeField] private AssemblyTemplate[] zkracenaPredlohyMenu;
+
+        [Tooltip("Totéž pro hlasové ovládání.")]
+        [SerializeField] private AssemblyTemplate[] zkracenaPredlohyHlas;
+
         [Header("Úlohy")]
         [SerializeField] private AssemblyTaskController task;
         [SerializeField] private SecondaryTaskManager secondaryTask;
@@ -610,8 +618,8 @@ namespace BP.Core
 
             if (Zkracena)
             {
-                menuBlocks = PrvniSTerci(menuBlocks);
-                voiceBlocks = PrvniSTerci(voiceBlocks);
+                menuBlocks = PrvniSTerci(menuBlocks, zkracenaPredlohyMenu);
+                voiceBlocks = PrvniSTerci(voiceBlocks, zkracenaPredlohyHlas);
             }
 
             // Režim rozhoduje, které bloky se do pořadí vůbec dostanou.
@@ -651,6 +659,31 @@ namespace BP.Core
         /// tak i jmenoval v datech (název CSV, souhrn) a terče se spustily
         /// stejnou cestou jako v plné verzi.
         /// </summary>
+        /// <summary>
+        /// PŘEDLOHA SE LOSUJE. Kdo zkrácenou verzi pouští opakovaně (pilot,
+        /// zkoušení, dva pokusy jednoho participanta), měl pořád tutéž síť
+        /// a skládal ji už zpaměti. Losuje se jen mezi předlohami bez
+        /// velikostí, takže obtížnost zůstává stejná; která padla, je
+        /// v hlavičce logu (template).
+        /// </summary>
+        private static List<BlockDefinition> PrvniSTerci(List<BlockDefinition> list,
+                                                        AssemblyTemplate[] los)
+        {
+            var vysledek = PrvniSTerci(list);
+            var kandidati = new List<AssemblyTemplate>();
+            if (los != null) foreach (var t in los) if (t != null) kandidati.Add(t);
+
+            if (vysledek.Count > 0 && kandidati.Count > 0)
+            {
+                // BlockDefinition je struct: upravit kopii a vrátit ji zpět.
+                var b = vysledek[0];
+                b.template = kandidati[UnityEngine.Random.Range(0, kandidati.Count)];
+                vysledek[0] = b;
+            }
+
+            return vysledek;
+        }
+
         private static List<BlockDefinition> PrvniSTerci(List<BlockDefinition> list)
         {
             var vysledek = new List<BlockDefinition>();
@@ -1139,7 +1172,17 @@ namespace BP.Core
             var runSecondary = block.load == LoadCondition.DualTask || runSecondaryInAllBlocks;
             if (runSecondary && secondaryTask != null)
             {
-                secondaryTask.StartTask(_logger, ComputeSeed(block));
+                // Po tutoriálu zůstával ve hře jen jeho výběr tří spodních
+                // terčů — měřený blok pak střídal dva tři terče pořád dokola.
+                secondaryTask.SetActiveTargetCount(-1);
+
+                // Ve zkrácené verzi náhodné pořadí při každém spuštění.
+                // Pevný seed z ID participanta dával stejnou sekvenci,
+                // kdykoli se verze pustila znovu. Seed jde do logu, takže
+                // sekvenci lze zpětně zopakovat.
+                var seed = Zkracena ? System.Environment.TickCount : ComputeSeed(block);
+                if (Zkracena && _logger != null) _logger.Log(LogEvent.Note, detail: "terce_seed=" + seed);
+                secondaryTask.StartTask(_logger, seed);
 
                 if (runSecondaryInAllBlocks && block.load != LoadCondition.DualTask)
                     _logger.Log(LogEvent.Note,

@@ -22098,6 +22098,13 @@ MonoBehaviour:
     isTraining: 1
     referenceOnDemand: 0
   tutorialTargetCount: 3
+  zkracenaPredlohyMenu:
+  - {fileID: 11400000, guid: 291b8c54ae9e5ed409f3986b12e8175d, type: 2}
+  - {fileID: 11400000, guid: 4b00883cf69d0bd4b865b82d8f65f7a6, type: 2}
+  - {fileID: 11400000, guid: ad560caa9dc5c5048ba015b20c1cc136, type: 2}
+  zkracenaPredlohyHlas:
+  - {fileID: 11400000, guid: 5f590b6b89ee24f44a5f9bf8ba1f44ee, type: 2}
+  - {fileID: 11400000, guid: a42efa05e58947e40b56c5321ee63744, type: 2}
   task: {fileID: 1906979225}
   secondaryTask: {fileID: 2024647038}
   timer: {fileID: 1906979231}
