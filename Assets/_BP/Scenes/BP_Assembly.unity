@@ -18438,6 +18438,7 @@ MonoBehaviour:
   head: {fileID: 1642108252}
   forwardDistance: 0.3
   matchHeadYaw: 1
+  smerPodlePohledu: 0
   recenterOnStart: 1
   trackingTimeout: 5
   odstupPodOcima: 0.3
@@ -18924,7 +18925,7 @@ Transform:
   m_GameObject: {fileID: 1630993652}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.02, y: 1, z: -0.06}
+  m_LocalPosition: {x: 0.02, y: 1.12, z: 0.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21835,6 +21836,7 @@ GameObject:
   - component: {fileID: 1906979229}
   - component: {fileID: 1906979230}
   - component: {fileID: 1906979231}
+  - component: {fileID: 1906979232}
   m_Layer: 0
   m_Name: TaskRig
   m_TagString: Untagged
@@ -22026,6 +22028,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BP.Core.BlockTimer
   penaltyPerMiss: 5
+--- !u!114 &1906979232
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906979223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07a430c6482a8044993ef5d36d4ca563, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BP.Input.RukyDiagnostika
+  trialManager: {fileID: 1906979229}
+  doKonzole: 1
 --- !u!1 &1913994974
 GameObject:
   m_ObjectHideFlags: 0
@@ -22146,6 +22162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BP.Input.VoiceRequestSource
   apiKeyFile: {fileID: 4900000, guid: 76fe06157ed9a09459a907f98987e78f, type: 3}
+  rozpoznavac: 0
   model: gpt-4o-transcribe
   language: cs
   preferredMic: Oculus
@@ -25088,6 +25105,7 @@ MonoBehaviour:
   thirdButtonColor: {r: 0.24, g: 0.26, b: 0.3, a: 1}
   fourthButtonColor: {r: 0.24, g: 0.26, b: 0.3, a: 1}
   fifthButtonColor: {r: 0.24, g: 0.26, b: 0.3, a: 1}
+  sixthButtonColor: {r: 0.24, g: 0.26, b: 0.3, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

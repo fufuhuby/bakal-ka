@@ -40,6 +40,11 @@ namespace BP.Core
                  "původní orientace a mění se jen pozice.")]
         [SerializeField] private bool matchHeadYaw = true;
 
+        [Tooltip("Brát směr pracoviště z pohledu hlavy. VYPNUTO = pevný směr " +
+                 "„dopředu“ prostoru brýlí; srovnává se dlouhým stiskem tlačítka " +
+                 "Meta na pravém ovladači.")]
+        [SerializeField] private bool smerPodlePohledu = false;
+
         [Tooltip("Přecentrovat automaticky po startu. Pro měření vypnout — " +
                  "operátor to udělá až když participant stojí, jak má.")]
         [SerializeField] private bool recenterOnStart = true;
@@ -146,9 +151,17 @@ namespace BP.Core
                 return;
             }
 
-            // Vodorovný směr pohledu. Když se participant dívá dolů na stůl,
-            // nesmí to pracoviště naklopit ani zvednout.
-            var forward = head.forward;
+            // SMĚR SE NEBERE Z POHLEDU. Přecentrovává se na začátku každého
+            // bloku, a kdo se v tu chvíli zrovna díval bokem, dostal stůl,
+            // šablonu i terče natočené bokem. Pevný směr je „dopředu“
+            // prostoru brýlí (rodič kamery); když nesedí, srovná se dlouhým
+            // stiskem tlačítka Meta — to otočí právě tenhle prostor.
+            //
+            // Vodorovně: když se participant dívá dolů na stůl, nesmí to
+            // pracoviště naklopit ani zvednout.
+            var forward = smerPodlePohledu || head.parent == null
+                ? head.forward
+                : head.parent.forward;
             forward.y = 0f;
 
             if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;

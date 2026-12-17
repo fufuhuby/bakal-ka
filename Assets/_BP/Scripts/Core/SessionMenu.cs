@@ -26,7 +26,10 @@ namespace BP.Core
             AllResults = 4,
 
             /// <summary>Blok je nachystaný a čeká se na potvrzení připravenosti.</summary>
-            Ready = 5
+            Ready = 5,
+
+            /// <summary>Podnabídka HRA: plná verze se všemi bloky.</summary>
+            Game = 6
         }
 
         [Header("Závislosti")]
@@ -89,6 +92,10 @@ namespace BP.Core
 
         [SerializeField] private Color fifthButtonColor = PanelStyle.Neutral;
 
+        [Tooltip("Šesté tlačítko: HRA (plná verze). Tlumené jako nácvik — " +
+                 "měří se zkrácená verze nahoře.")]
+        [SerializeField] private Color sixthButtonColor = PanelStyle.Neutral;
+
         private const string CanvasName = "SessionCanvas";
 
         /// <summary>
@@ -136,6 +143,8 @@ namespace BP.Core
         private TextMeshProUGUI _fourthLabel;
         private Button _fifthButton;
         private TextMeshProUGUI _fifthLabel;
+        private Button _sixthButton;
+        private TextMeshProUGUI _sixthLabel;
 
         public Screen Current { get; private set; } = Screen.Intro;
 
@@ -193,7 +202,7 @@ namespace BP.Core
             Current = Screen.Intro;
             SetPanel(true, null, null,
                 "KLASICKÁ VERZE", "HLASOVÁ VERZE", "KLASICKÁ", "HLASOVÁ",
-                "VŠECHNY VÝSLEDKY");
+                "VÝSLEDKY", "HRA");
             ApplyPanelLayout(IntroWidth, IntroHeight);
             PostavitHlavicku();
             PostavitPopisNacviku();
@@ -1060,7 +1069,7 @@ namespace BP.Core
             var prazdny = (_title == null || string.IsNullOrEmpty(_title.text))
                           && (_body == null || string.IsNullOrEmpty(_body.text));
 
-            var jmena = new[] { "ActionButton", "SecondButton", "ThirdButton", "FourthButton", "FifthButton" };
+            var jmena = new[] { "ActionButton", "SecondButton", "ThirdButton", "FourthButton", "FifthButton", "SixthButton" };
 
             if (prazdny)
             {
@@ -1086,7 +1095,12 @@ namespace BP.Core
                 Posadit(pr, jmena[3], new Vector2(nacvikSirka * 0.5f + 6f, horni - 288f),
                     nacvikSirka, 46f);
 
-                Posadit(pr, jmena[4], new Vector2(0f, horni - 350f), hlavni, 46f);
+                // Dole vedle sebe HRA (plná verze) a výsledky. Ani jedno
+                // není měření, takže patří do stejně tlumené řady.
+                Posadit(pr, jmena[5], new Vector2(-nacvikSirka * 0.5f - 6f, horni - 350f),
+                    nacvikSirka, 46f);
+                Posadit(pr, jmena[4], new Vector2(nacvikSirka * 0.5f + 6f, horni - 350f),
+                    nacvikSirka, 46f);
 
                 return;
             }
@@ -1142,7 +1156,7 @@ namespace BP.Core
         {
             var viditelna = new List<RectTransform>();
 
-            foreach (var jmeno in new[] { "ActionButton", "SecondButton", "ThirdButton", "FourthButton", "FifthButton" })
+            foreach (var jmeno in new[] { "ActionButton", "SecondButton", "ThirdButton", "FourthButton", "FifthButton", "SixthButton" })
             {
                 var rt = pr.Find(jmeno) as RectTransform;
                 if (rt == null || !rt.gameObject.activeSelf) continue;
@@ -1174,7 +1188,7 @@ namespace BP.Core
 
         private void SetPanel(bool visible, string title, string body,
             string action, string second = null, string third = null, string fourth = null,
-            string fifth = null)
+            string fifth = null, string sixth = null)
         {
             if (_panel != null) _panel.SetActive(visible);
             if (!visible) return;
@@ -1219,6 +1233,23 @@ namespace BP.Core
             var hasFifth = !string.IsNullOrEmpty(fifth);
             if (_fifthButton != null) _fifthButton.gameObject.SetActive(hasFifth);
             if (hasFifth && _fifthLabel != null) _fifthLabel.text = fifth;
+
+            var hasSixth = !string.IsNullOrEmpty(sixth);
+            if (_sixthButton != null) _sixthButton.gameObject.SetActive(hasSixth);
+            if (hasSixth && _sixthLabel != null) _sixthLabel.text = sixth;
+        }
+
+        /// <summary>
+        /// Podnabídka HRA: plná verze se všemi bloky. Měří se zkrácená verze
+        /// z úvodní nabídky, tohle je celá aplikace na vyzkoušení.
+        /// </summary>
+        public void ShowGame()
+        {
+            Current = Screen.Game;
+            SetPanel(true, "HRA",
+                "Plná verze aplikace se všemi úrovněmi.\nVyber způsob ovládání.",
+                "KLASICKÁ", "HLASOVÁ", "ZPĚT");
+            ApplyPanelLayout(IntroWidth, 260f);
         }
 
         private void OnSecondAction()
@@ -1235,12 +1266,32 @@ namespace BP.Core
                 return;
             }
 
+            if (Current == Screen.Game)
+            {
+                trialManager.StartSession(TrialManager.SessionMode.Voice, false);
+                return;
+            }
+
             if (Current != Screen.Intro) return;
 
-            trialManager.StartSession(TrialManager.SessionMode.Voice);
+            trialManager.StartSession(TrialManager.SessionMode.Voice, true);
         }
 
-        private void OnThirdAction() => SpustitTutorial(false);
+        private void OnThirdAction()
+        {
+            if (Current == Screen.Game)
+            {
+                ShowIntro();
+                return;
+            }
+
+            SpustitTutorial(false);
+        }
+
+        private void OnSixthAction()
+        {
+            if (Current == Screen.Intro) ShowGame();
+        }
 
         private void OnFourthAction() => SpustitTutorial(true);
 
@@ -1281,7 +1332,11 @@ namespace BP.Core
                 // která. Kdyby se rovnou volal StartNextBlock, běželo by
                 // pořadí z minulé session a z nabídky by se nedalo přepnout.
                 case Screen.Intro:
-                    trialManager.StartSession(TrialManager.SessionMode.Classic);
+                    trialManager.StartSession(TrialManager.SessionMode.Classic, true);
+                    return;
+
+                case Screen.Game:
+                    trialManager.StartSession(TrialManager.SessionMode.Classic, false);
                     return;
 
                 default:
@@ -1360,6 +1415,26 @@ namespace BP.Core
                     _fifthButton.onClick.RemoveAllListeners();
                     _fifthButton.onClick.AddListener(OnFifthAction);
                 }
+            }
+
+            // ŠESTÉ TLAČÍTKO SE DOSTAVÍ, když chybí. Panel uložený ve scéně
+            // je z doby, kdy jich bylo pět, a celé přestavění by zahodilo
+            // ruční úpravy scény.
+            var btn6 = p.Find("SixthButton");
+            if (btn6 == null)
+            {
+                Tlacitko((RectTransform)p, "SixthButton", Vector2.zero,
+                    IntroButtonWidth, IntroButtonHeight, sixthButtonColor);
+                btn6 = p.Find("SixthButton");
+                Ozvucit(btn6.GetComponent<Button>());
+            }
+
+            _sixthButton = btn6.GetComponent<Button>();
+            _sixthLabel = Get(btn6, "Label");
+            if (_sixthButton != null)
+            {
+                _sixthButton.onClick.RemoveAllListeners();
+                _sixthButton.onClick.AddListener(OnSixthAction);
             }
 
             if (externalTimerText != null)
@@ -1443,6 +1518,8 @@ namespace BP.Core
                 IntroButtonWidth, IntroButtonHeight, fourthButtonColor);
             Tlacitko(pr, "FifthButton", new Vector2(0f, y),
                 IntroButtonWidth, IntroButtonHeight, fifthButtonColor);
+            Tlacitko(pr, "SixthButton", new Vector2(0f, y),
+                IntroButtonWidth, IntroButtonHeight, sixthButtonColor);
 
         }
 

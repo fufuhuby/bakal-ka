@@ -545,9 +545,25 @@ namespace BP.Core
         public SessionMode Mode { get; private set; }
 
         /// <summary>
+        /// Zkrácená session: jen první blok podmínky, ale s dvojí úlohou.
+        ///
+        /// PROČ: pro uživatelské testování stačí podle vedoucího první
+        /// úroveň. Měří se ale kognitivní zátěž, a ta se pozná jen na
+        /// sekundární úloze — první blok bez terčů by ji neměřil vůbec.
+        /// Plná verze (tlačítko HRA) zůstává se všemi bloky.
+        /// </summary>
+        public bool Zkracena { get; private set; }
+
+        /// <summary>
         /// Spustí session v daném režimu od začátku. Volá nabídka.
         /// </summary>
-        public void StartSession(SessionMode mode)
+        public void StartSession(SessionMode mode) => StartSession(mode, true);
+
+        /// <summary>
+        /// Spustí session. zkracena = jen první blok s terči (měření),
+        /// jinak všechny bloky (plná verze, tlačítko HRA).
+        /// </summary>
+        public void StartSession(SessionMode mode, bool zkracena)
         {
             if (BlockRunning)
             {
@@ -556,6 +572,7 @@ namespace BP.Core
             }
 
             Mode = mode;
+            Zkracena = zkracena;
             BuildOrder();
 
             NastavitVysku();
@@ -591,6 +608,12 @@ namespace BP.Core
             SortSingleBeforeDual(menuBlocks);
             SortSingleBeforeDual(voiceBlocks);
 
+            if (Zkracena)
+            {
+                menuBlocks = PrvniSTerci(menuBlocks);
+                voiceBlocks = PrvniSTerci(voiceBlocks);
+            }
+
             // Režim rozhoduje, které bloky se do pořadí vůbec dostanou.
             // Vyvažování uvnitř režimu se tím neruší — jen se netýká
             // podmínky, která v téhle session neběží.
@@ -618,6 +641,36 @@ namespace BP.Core
                 _order.AddRange(voiceBlocks);
                 _order.AddRange(menuBlocks);
             }
+        }
+
+        /// <summary>
+        /// Z bloků jedné podmínky nechá jen první měřený a pustí v něm terče.
+        ///
+        /// KOPIE, NE ÚPRAVA. Bloky jsou nastavené ve scéně a plná verze je
+        /// potřebuje beze změny. Zátěž se přepíná na DualTask, aby se blok
+        /// tak i jmenoval v datech (název CSV, souhrn) a terče se spustily
+        /// stejnou cestou jako v plné verzi.
+        /// </summary>
+        private static List<BlockDefinition> PrvniSTerci(List<BlockDefinition> list)
+        {
+            var vysledek = new List<BlockDefinition>();
+
+            foreach (var b in list)
+            {
+                if (b.isTraining) continue;
+
+                vysledek.Add(new BlockDefinition
+                {
+                    condition = b.condition,
+                    load = LoadCondition.DualTask,
+                    template = b.template,
+                    isTraining = false,
+                    referenceOnDemand = b.referenceOnDemand
+                });
+                break;
+            }
+
+            return vysledek;
         }
 
         private static void SortSingleBeforeDual(List<BlockDefinition> list)
@@ -1087,6 +1140,11 @@ namespace BP.Core
                     _logger.Log(LogEvent.Note,
                         detail: "POZOR: sekundarni uloha bezi i v single-task bloku (vyvojove nastaveni)");
             }
+
+            // Zkrácená a plná verze mají stejné názvy bloků; rozlišit je
+            // jde jen podle téhle poznámky.
+            if (_logger != null)
+                _logger.Log(LogEvent.Note, detail: "verze=" + (Zkracena ? "zkracena" : "plna"));
 
             // GEOMETRIE PATŘÍ DO DAT. Výška plochy vůči očím určuje, jak
             // daleko se sahá, a propisuje se do completion time — bez
