@@ -22110,7 +22110,7 @@ MonoBehaviour:
   voiceHelp: {fileID: 311258261}
   menuLock: {fileID: 2139911856}
   voiceHelpLock: {fileID: 311258262}
-  lockMenuDuringMeasuredBlocks: 1
+  lockMenuDuringMeasuredBlocks: 0
   hiddenUntilStart:
   - {fileID: 1847158817}
   - {fileID: 790418274}
