@@ -140,3 +140,13 @@ sám.
 MySQL tu ale není hlavní cesta: potřebuje běžící server, data se sbírají
 offline v brýlích a archiv má přežít odevzdání práce. Jeden soubor, který
 se otevře i za pět let bez instalace čehokoli, je pro tenhle případ lepší.
+
+## Zkrácená a plná verze
+
+Do `bakalarka.db` (a tedy i do Tursa) jdou **jen bloky zkrácené verze**,
+na které se měří. Plná verze (tlačítko HRA) a starší logy zůstávají jen
+v CSV; `python databaze.py --vse` je naimportuje taky.
+
+Srovnání obou verzí vedle sebe se při každém sestavení vypíše a uloží
+do `srovnani_verzi.csv` vedle databáze. Počítá se ze všech CSV, takže
+je v něm i plná verze, přestože v databázi není.

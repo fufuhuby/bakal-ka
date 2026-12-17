@@ -199,14 +199,14 @@ WHERE b.zmereny = 1 AND b.trenink = 0 AND b.kroku_hotovo = b.kroku_celkem;
 
 -- Hlavní srovnání: podmínka × zátěž.
 CREATE VIEW v_srovnani AS
-SELECT participant, podminka, zatez,
+SELECT verze, participant, podminka, zatez,
        COUNT(*)                  AS bloku,
        ROUND(AVG(cisty_cas_s), 1) AS cas_s,
        ROUND(AVG(hit_rate),   3) AS hit_rate,
        ROUND(AVG(prum_rt_s),  3) AS rt_s,
        ROUND(AVG(spatnych_objektu), 2) AS spatnych_objektu
 FROM v_bloky
-GROUP BY participant, podminka, zatez;
+GROUP BY verze, participant, podminka, zatez;
 
 -- Kolik z naměřeného času hlasové podmínky spolkl rozpoznávač.
 CREATE VIEW v_latence_hlasu AS
@@ -332,6 +332,9 @@ def nacti_bloky(db, syrova, okna, jen_zkracena):
         # (tlačítko HRA) a staré logy bez poznámky o verzi zůstávají
         # v CSV a jdou naimportovat přepínačem --vse.
         verze, ovladani = verze_a_ovladani(radky)
+        # Logy bez poznámky o verzi jsou z doby, kdy zkrácená verze ještě
+        # nebyla — tedy všechny z plné verze.
+        verze = verze or "plna"
         if jen_zkracena and verze != "zkracena":
             vynechano += 1
             continue
@@ -486,6 +489,50 @@ def export_mysql(db, cil):
 
 # ---------------------------------------------------------------- běh
 
+def srovnani_verzi(syrova, slozka):
+    """
+    Srovnání zkrácené a plné verze (HRA) vedle sebe. Počítá se z VŠECH
+    CSV v paměti, nezávisle na tom, že databáze sama drží jen zkrácenou
+    verzi. Výsledek se vypíše a uloží do srovnani_verzi.csv.
+    """
+    db = sqlite3.connect(":memory:")
+    db.executescript(SCHEMA)
+    okna = nacti_session(db, syrova)
+    nacti_bloky(db, syrova, okna, False)
+
+    dotaz = ("SELECT verze, podminka, zatez, COUNT(*),"
+             " ROUND(AVG(cisty_cas_s), 1), ROUND(AVG(hit_rate), 3),"
+             " ROUND(AVG(prum_rt_s), 3), ROUND(AVG(spatnych_objektu), 2),"
+             " ROUND(AVG(odmitnutych_pokladek), 2)"
+             " FROM v_bloky GROUP BY verze, podminka, zatez"
+             " ORDER BY verze DESC, zatez, podminka")
+    radky = db.execute(dotaz).fetchall()
+    db.close()
+
+    hlavicka = ["verze", "podminka", "zatez", "bloku", "cas_s", "hit_rate",
+                "rt_s", "spatnych_objektu", "odmitnutych_pokladek"]
+    with io.open(os.path.join(slozka, "srovnani_verzi.csv"), "w",
+                 encoding="utf-8-sig", newline="") as f:
+        f.write(";".join(hlavicka) + "\n")
+        for r in radky:
+            f.write(";".join("" if v is None else str(v).replace(".", ",") for v in r) + "\n")
+
+    nazvy = {"zkracena": "ZKRÁCENÁ VERZE", "plna": "PLNÁ VERZE (HRA)"}
+    for verze in ("zkracena", "plna"):
+        print("")
+        print(nazvy[verze])
+        print("  %-8s %-11s %5s %8s %9s %7s %7s" %
+              ("podmínka", "zátěž", "bloků", "čas_s", "hit_rate", "rt_s", "odmít."))
+        vybrane = [r for r in radky if r[0] == verze]
+        if not vybrane:
+            print("  (zatím žádný dokončený blok)")
+        for r in vybrane:
+            print("  %-8s %-11s %5d %8s %9s %7s %7s" %
+                  (r[1], r[2], r[3], r[4], "-" if r[5] is None else r[5],
+                   "-" if r[6] is None else r[6], r[8]))
+    return len(radky)
+
+
 def main():
     argumenty = [a for a in sys.argv[1:] if not a.startswith("--")]
     chce_mysql = "--mysql" in sys.argv
@@ -537,13 +584,8 @@ def main():
     print("  bloků        %d  (z toho do analýzy %d)" % (bloku, mereno))
     print("  událostí     %d" % udalosti)
     print("  hlas. povelů %d" % povely)
-    print("")
-    print("srovnání (pohled v_srovnani):")
-    print("  %-12s %-11s %5s %8s %9s %7s" %
-          ("podmínka", "zátěž", "bloků", "čas_s", "hit_rate", "rt_s"))
-    for r in db.execute("SELECT podminka, zatez, bloku, cas_s, hit_rate, rt_s"
-                        " FROM v_srovnani ORDER BY zatez, podminka"):
-        print("  %-12s %-11s %5d %8.1f %9.3f %7.3f" % r)
+
+    srovnani_verzi(syrova, slozka)
 
     if chce_mysql:
         dump = os.path.join(slozka, "bakalarka_mysql.sql")
