@@ -89,6 +89,9 @@ namespace BP.Core
         public string soubor;
         public string datum;
 
+        /// <summary>Ze zkrácené verze? Starší souhrny verzi nenesou = plná.</summary>
+        public bool zkracena;
+
         /// <summary>
         /// Hlasová, nebo klasická. Session je vždycky jen jedna podmínka —
         /// druhá se hraje zvlášť — takže se dá vzít z prvního měřeného bloku.
@@ -1529,7 +1532,11 @@ namespace BP.Core
                 foreach (var soubor in Directory.GetFiles(dir, "*_souhrn_*.csv"))
                 {
                     var skore = ParseSummary(soubor);
-                    if (skore.measuredBlocks > 0) vysledek.Add(skore);
+
+                    // JEN ZKRÁCENÁ VERZE. Na ní se měří; plná hra (HRA)
+                    // má jiný počet bloků, takže by se s ní časy nedaly
+                    // porovnat a v přehledu by jen mátla.
+                    if (skore.measuredBlocks > 0 && skore.zkracena) vysledek.Add(skore);
                 }
             }
             catch (Exception e)
@@ -1553,6 +1560,7 @@ namespace BP.Core
                     var c = radek.Split(';');
                     if (c.Length >= 2 && c[0].Contains("participant")) s.participantId = c[1].Trim();
                     else if (c.Length >= 2 && c[0].Contains("ukonceno")) s.datum = c[1].Trim();
+                    else if (c.Length >= 2 && c[0].Contains("verze")) s.zkracena = c[1].Trim() == "zkracena";
                     continue;
                 }
 
@@ -1613,6 +1621,7 @@ namespace BP.Core
                 var sb = new StringBuilder();
                 sb.AppendLine("# participant;" + participantId);
                 sb.AppendLine("# skupina;" + counterbalanceGroup);
+                sb.AppendLine("# verze;" + (Zkracena ? "zkracena" : "plna"));
                 sb.AppendLine("# ukonceno;" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",
                     CultureInfo.InvariantCulture));
 
