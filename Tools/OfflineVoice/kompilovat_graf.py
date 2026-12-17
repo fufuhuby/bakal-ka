@@ -197,6 +197,12 @@ def postav(zaklad, cil, prace):
     for soubor in ["HCLG.fst", "words.txt"]:
         shutil.copy(prace / soubor, cil / "graph" / soubor)
     shutil.copy(zaklad / "graph/phones/word_boundary.int", cil / "graph/phones/word_boundary.int")
+
+    # JEN UNIXOVÉ KONCE ŘÁDKŮ. Na Windows píše kaldifst words.txt s CRLF.
+    # Vosk pro PC to snese, starší Vosk v brýlích ne: „0\r" nepřečte jako
+    # číslo a model odmítne („Could not read symbol table").
+    slova = cil / "graph/words.txt"
+    slova.write_bytes(slova.read_bytes().replace(b"\r\n", b"\n"))
     (cil / "README").write_text(
         "Graf povelů pro BP (hlas vs. menu v MR). Akustický model: "
         "vosk-model-small-cs-0.4-rhasspy (MIT).\n"

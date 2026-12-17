@@ -111,7 +111,7 @@ namespace BP.Input
 
             lock (_zamek)
             {
-                VoskNative.vosk_set_log_level(-1);
+                VoskNative.vosk_set_log_level(0);
 
                 _model = VoskNative.vosk_model_new(slozka);
                 if (_model == IntPtr.Zero) throw new IOException("Vosk model nejde načíst: " + slozka);
