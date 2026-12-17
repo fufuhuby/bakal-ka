@@ -4403,9 +4403,9 @@ MonoBehaviour:
   canvasScale: 0.00052
   faceHead: 1
   gripMaterial: {fileID: 2100000, guid: 0c5ac75059aeb714482808ff574daf04, type: 2}
-  gripWidth: 0.12
-  gripHeight: 0.018
-  gripDepth: 0.012
+  gripWidth: 0.07
+  gripHeight: 0.012
+  gripDepth: 0.01
   gripGap: 0.01
 --- !u!114 &311258262
 MonoBehaviour:
@@ -9137,7 +9137,7 @@ Transform:
   m_GameObject: {fileID: 684727064}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.148, z: 0}
+  m_LocalPosition: {x: 0, y: -0.143, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -9155,10 +9155,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b578388e5badb943b786ab6dfc3391d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BP.Input.GripBar
-  width: 0.1
-  height: 0.018
-  depth: 0.012
-  radius: 0.009
+  width: 0.06
+  height: 0.012
+  depth: 0.01
+  radius: 0.006
   cornerSegments: 6
 --- !u!1001 &685930134
 PrefabInstance:
@@ -24992,8 +24992,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.108, y: 0.03, z: 0.026}
-  m_Center: {x: 0, y: -0.148, z: 0}
+  m_Size: {x: 0.072, y: 0.026, z: 0.026}
+  m_Center: {x: 0, y: -0.143, z: 0}
 --- !u!1 &2140668756
 GameObject:
   m_ObjectHideFlags: 0

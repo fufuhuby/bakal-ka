@@ -85,7 +85,9 @@ namespace BP.Input
             var pouzitelny = available && !locked;
 
             if (_grab != null) _grab.enabled = pouzitelny;
-            if (handleVisual != null) handleVisual.SetActive(pouzitelny);
+            // Lišta zůstává vidět, i když je panel zamčený: zmizelý úchyt
+            // participanta mátl víc, než kdyby tam byl a nešel chytit.
+            if (handleVisual != null) handleVisual.SetActive(available);
         }
     }
 }
