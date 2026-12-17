@@ -57,9 +57,9 @@ namespace BP.Input
         [Tooltip("Materiál lišty. Tentýž, jaký má lišta pod inventářem.")]
         [SerializeField] private Material gripMaterial;
 
-        [SerializeField] private float gripWidth = 0.070f;
-        [SerializeField] private float gripHeight = 0.012f;
-        [SerializeField] private float gripDepth = 0.010f;
+        [SerializeField] private float gripWidth = 0.045f;
+        [SerializeField] private float gripHeight = 0.008f;
+        [SerializeField] private float gripDepth = 0.008f;
 
         [Tooltip("Mezera mezi spodní hranou okna a lištou.")]
         [SerializeField] private float gripGap = 0.010f;
