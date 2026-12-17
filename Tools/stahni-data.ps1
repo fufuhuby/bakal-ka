@@ -60,14 +60,6 @@ Write-Host ("přehled sestaven: {0} session -> prehled.csv" -f $pocet) -Foregrou
 $python = (Get-Command python -ErrorAction SilentlyContinue)
 if ($python) {
     & $python.Source (Join-Path $PSScriptRoot "databaze.py") $cil
-
-    # Cloud (Turso) se přestaví z čerstvé databáze. Bez tokenu se jen
-    # přeskočí — databáze na Disku je hotová i tak.
-    if ((Test-Path (Join-Path $PSScriptRoot ".turso-token")) -or $env:TURSO_API_TOKEN) {
-        & $python.Source (Join-Path $PSScriptRoot "turso.py")
-    } else {
-        Write-Host "Token pro Turso chybí — cloud se nepřestavěl." -ForegroundColor Yellow
-    }
 } else {
     Write-Host "Python není v PATH — databáze se nepostavila (CSV je v pořádku)." -ForegroundColor Yellow
 }

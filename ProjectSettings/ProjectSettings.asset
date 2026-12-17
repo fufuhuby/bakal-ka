@@ -151,8 +151,6 @@ PlayerSettings:
   bundleVersion: 0.9.0
   preloadedAssets:
   - {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  - {fileID: 4507029057586540623, guid: b83cdb79dcc7a924eb57340500ae6767, type: 2}
-  - {fileID: -684293833279636887, guid: 94874b50b5a048142b92102510cac6ef, type: 2}
   metroInputSource: 0
   wsaTransparentSwapchain: 0
   xboxOneDisableKinectGpuReservation: 1
@@ -190,7 +188,7 @@ PlayerSettings:
   stripEngineCode: 0
   iPhoneStrippingLevel: 0
   iPhoneScriptCallOptimization: 0
-  ForceInternetPermission: 0
+  ForceInternetPermission: 1
   ForceSDCardPermission: 0
   CreateWallpaper: 0
   androidSplitApplicationBinary: 0

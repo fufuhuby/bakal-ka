@@ -292,6 +292,9 @@ namespace BP.Core
 
         private readonly List<BlockDefinition> _order = new List<BlockDefinition>();
         private readonly List<BlockResult> _results = new List<BlockResult>();
+
+        /// <summary>Logy bloků téhle session — pro odeslání do Tursa.</summary>
+        private readonly List<string> _souboryBloku = new List<string>();
         private TrialLogger _logger;
 
         /// <summary>
@@ -591,6 +594,7 @@ namespace BP.Core
             // Výsledky se musí vyprázdnit, jinak by tabulka na konci mísila
             // bloky z klasické a hlasové session dohromady.
             _results.Clear();
+            _souboryBloku.Clear();
 
             CurrentBlockIndex = -1;
             StartNextBlock();
@@ -965,6 +969,10 @@ namespace BP.Core
                 ZavritPripravenyBlok("blok neodehran, session ukoncena");
 
                 var path = WriteResultsFile();
+
+                // Do cloudu jde jen zkrácená verze — na ní se měří.
+                if (Zkracena && path != null && BP.Logging.TursoOdesilac.Instance != null)
+                    BP.Logging.TursoOdesilac.Instance.ZaraditSession(path, _souboryBloku);
                 Debug.Log("[TrialManager] Session dokončena." + Environment.NewLine
                           + BuildResultsTable()
                           + (path != null ? Environment.NewLine + "souhrn: " + path : ""));
@@ -1038,6 +1046,7 @@ namespace BP.Core
             _logger = new TrialLogger();
             _logger.OpenBlock(participantId, block.condition, block.load,
                 block.template.templateId, CurrentBlockIndex);
+            if (_logger.FilePath != null) _souboryBloku.Add(_logger.FilePath);
 
             // Vstupní zdroj podle podmínky
             var source = block.condition == InteractionCondition.Menu

@@ -22,8 +22,14 @@ zapsat jen do prázdné databáze — do naplněné vrátí „database already
 exists". Aktualizovat obsah tedy nejde jinak než smazat a založit.
 Nevadí to: zdrojem pravdy jsou CSV, cloud je kopie.
 
+OD 12/2026 POSÍLAJÍ DATA DO TURSA BRÝLE SAMY (TursoOdesilac v aplikaci).
+Přestavění z .db by smazalo i to, co přišlo z brýlí a ještě není staženo
+na Disk — proto chce výslovné --prepsat.
+
 Spuštění:
-    python turso.py                — přestaví databázi v cloudu z aktuálního .db
+    python turso.py --klic-pro-bryle — vyrobí Assets/Resources/TursoDb.txt
+                                     (adresa + token pro aplikaci), nic nemaže
+    python turso.py --prepsat      — přestaví databázi v cloudu z aktuálního .db
     python turso.py --nazev pokus  — jiné jméno databáze
     python turso.py --misto aws-us-east-1  — jiná oblast (výchozí je Irsko)
 """
@@ -123,7 +129,13 @@ def main():
         print("(je v .gitignore, do repozitáře se nedostane)")
         return 1
 
-    if not os.path.exists(cesta):
+    if "--klic-pro-bryle" not in argumenty and "--prepsat" not in argumenty:
+        print("Databázi v cloudu plní brýle. Přestavění z .db by smazalo data,")
+        print("která přišla z brýlí a nejsou stažená na Disku.")
+        print("Když to opravdu chceš:  python turso.py --prepsat")
+        return 1
+
+    if "--klic-pro-bryle" not in argumenty and not os.path.exists(cesta):
         print("Databáze neexistuje: " + cesta)
         print("Postav ji nejdřív: Vytvořit databázi.bat")
         return 1
@@ -166,6 +178,9 @@ def main():
         print("skupina:    %s (nově založena v %s)" % (skupina, misto))
 
     zaklad = "%s/v1/organizations/%s/databases" % (API, organizace)
+
+    if "--klic-pro-bryle" in argumenty:
+        return klic_pro_bryle(klic, organizace, skupina, zaklad, nazev)
 
     # ---- smazání té staré ----
     #
@@ -273,6 +288,36 @@ def main():
     print("  session %s | bloků %s | událostí %s | hlasových povelů %s" % tuple(hodnoty))
     print("")
     print("Data jsou vidět i v prohlížeči na https://app.turso.tech")
+    return 0
+
+
+def klic_pro_bryle(klic, organizace, skupina, zaklad, nazev):
+    """
+    Token pro aplikaci v brýlích. SKUPINOVÝ, ne databázový: databázový
+    token přestane platit, jakmile se databáze založí znovu (--prepsat),
+    a brýle by pak tiše přestaly odesílat. Skupinový platí pro databáze
+    ve skupině, a tam je jen tahle.
+    """
+    stav, data = zavolej("GET", "%s/%s" % (zaklad, nazev), klic)
+    if stav != 200:
+        print("Databáze %s v cloudu není (stav %s). Založ ji: python turso.py --prepsat"
+              % (nazev, stav))
+        return 1
+    hostitel = data["database"]["Hostname"]
+
+    stav, data = zavolej("POST", "%s/v1/organizations/%s/groups/%s/auth/tokens"
+                         "?authorization=full-access" % (API, organizace, skupina), klic)
+    if stav != 200 or "jwt" not in data:
+        print("Token se nepodařilo vystavit (stav %s): %s" % (stav, data))
+        return 1
+
+    cil = os.path.join(SLOZKA, "..", "Assets", "Resources", "TursoDb.txt")
+    with open(cil, "w", encoding="utf-8", newline="\n") as f:
+        f.write("https://%s\n%s\n" % (hostitel, data["jwt"]))
+
+    print("zapsáno: Assets/Resources/TursoDb.txt (v .gitignore)")
+    print("databáze: https://" + hostitel)
+    print("Do brýlí se dostane s dalším buildem.")
     return 0
 
 

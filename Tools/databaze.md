@@ -150,3 +150,16 @@ v CSV; `python databaze.py --vse` je naimportuje taky.
 Srovnání obou verzí vedle sebe se při každém sestavení vypíše a uloží
 do `srovnani_verzi.csv` vedle databáze. Počítá se ze všech CSV, takže
 je v něm i plná verze, přestože v databázi není.
+
+## Online odesílání z brýlí (od 12/2026)
+
+Aplikace po dohrání zkrácené verze pošle session rovnou do Tursa
+(`Assets/_BP/Scripts/Logging/TursoOdesilac.cs`). Bez sítě zůstane ve frontě
+v brýlích (`BP_Data/turso_fronta`) a odešle se při dalším spuštění.
+Do databáze jde totéž, co z CSV staví `databaze.py`.
+
+- Přístup: `Assets/Resources/TursoDb.txt` (adresa + skupinový token, v `.gitignore`).
+  Vyrobí ho `python Tools/turso.py --klic-pro-bryle`, do brýlí se dostane buildem.
+- `python Tools/turso.py --prepsat` přestaví cloud z `.db` na Disku — smaže
+  tím i data z brýlí, která ještě nejsou stažená. Bez `--prepsat` odmítne.
+- Session odehrané v editoru se neposílají (přepínač na komponentě).
