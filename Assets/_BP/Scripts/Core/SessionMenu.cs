@@ -1063,6 +1063,7 @@ namespace BP.Core
             {
                 _body.fontSize = 17f;
                 _body.lineSpacing = 0f;
+                _body.alignment = TextAlignmentOptions.TopLeft;
             }
 
             // Prázdný panel: tlačítka patří doprostřed, ne k dolní hraně.
@@ -1249,8 +1250,28 @@ namespace BP.Core
             SetPanel(true, "HRA",
                 "Plná verze aplikace se všemi úrovněmi.\nVyber způsob ovládání.",
                 "KLASICKÁ", "HLASOVÁ", "ZPĚT");
-            ApplyPanelLayout(IntroWidth, 260f);
+            ApplyPanelLayout(IntroWidth, GameHeight);
+
+            // VŠE NA STŘED A POD SEBE, jako úvodní nabídka. Obecné rozvržení
+            // sází text vlevo a tlačítka do řady k dolní hraně — vedle úvodní
+            // nabídky to vypadalo jako jiná, rozhozená obrazovka.
+            var pr = (RectTransform)_panel.transform;
+            var horni = GameHeight * 0.5f;
+
+            var body = pr.Find("Body") as RectTransform;
+            if (body != null)
+            {
+                body.sizeDelta = new Vector2(IntroWidth - 50f, 50f);
+                body.anchoredPosition = new Vector2(0f, horni - 100f);
+            }
+            if (_body != null) _body.alignment = TextAlignmentOptions.Center;
+
+            Posadit(pr, "ActionButton", new Vector2(0f, horni - 178f), 390f, 58f);
+            Posadit(pr, "SecondButton", new Vector2(0f, horni - 244f), 390f, 58f);
+            Posadit(pr, "ThirdButton", new Vector2(0f, horni - 316f), 189f, 46f);
         }
+
+        private const float GameHeight = 366f;
 
         private void OnSecondAction()
         {

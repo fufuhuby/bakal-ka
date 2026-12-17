@@ -18,7 +18,7 @@ python Tools/databaze.py
 ```
 
 Staví se i sama po každém stažení dat z brýlí (`Stáhnout data z brýlí.bat`).
-Výsledek je `H:\Můj disk\bakalarka\Data z brýlí\bakalarka.db`.
+Výsledek je `H:\Můj disk\bakalarka\Data_z_brýlí\bakalarka.db`.
 
 ## Jak ji otevřít
 

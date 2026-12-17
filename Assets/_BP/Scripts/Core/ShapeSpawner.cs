@@ -68,8 +68,6 @@ namespace BP.Core
             instance.Initialize(shape, color, size, stepIndex,
                 library.GetMaterial(color), Time.realtimeSinceStartup);
 
-            if (go.GetComponent<UchopZvyrazneni>() == null) go.AddComponent<UchopZvyrazneni>();
-
             if (Spawned != null) Spawned(instance);
             return instance;
         }

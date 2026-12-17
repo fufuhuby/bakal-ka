@@ -31,7 +31,7 @@ import re
 import sqlite3
 import sys
 
-VYCHOZI_SLOZKA = r"H:\Můj disk\bakalarka\Data z brýlí"
+VYCHOZI_SLOZKA = r"H:\Můj disk\bakalarka\Data_z_brýlí"
 NAZEV_DB = "bakalarka.db"
 
 
@@ -121,6 +121,8 @@ CREATE TABLE blok (
     sablona               TEXT,
     zacatek               TEXT,
     zmereny               INTEGER NOT NULL, -- 1 = má řádek v souhrnu
+    verze                 TEXT,             -- zkracena / plna (NULL = starý log)
+    ovladani              TEXT,             -- ruce / ovladace / smisene
 
     cisty_cas_s           REAL,
     postihu               INTEGER,
@@ -185,6 +187,7 @@ CREATE INDEX ix_hlas_blok    ON hlas(blok_id);
 -- počítají výsledky do práce.
 CREATE VIEW v_bloky AS
 SELECT b.id, b.participant, s.skupina, b.podminka, b.zatez, b.sablona,
+       b.verze, b.ovladani,
        b.poradi, b.cisty_cas_s, b.postih_s,
        b.cisty_cas_s + b.postih_s               AS celkem_s,
        b.spatnych_objektu, b.odmitnutych_pokladek,
@@ -296,9 +299,27 @@ def prirad_session(okna, participant, zacatek):
     return nejlepsi
 
 
-def nacti_bloky(db, syrova, okna):
+def verze_a_ovladani(radky):
+    """Z poznámek v logu vytáhne verzi aplikace a čím se blok ovládal."""
+    verze = None
+    ovladani = set()
+    for r in radky:
+        detail = r.get("detail") or ""
+        if detail.startswith("verze="):
+            verze = detail[6:].strip()
+        m = re.search(r"ovladani=(\w+)", detail)
+        # "nic" = brýle chvíli neviděly ruce ani ovladače; o bloku nic neříká.
+        if m and m.group(1) != "nic":
+            ovladani.add(m.group(1))
+    if len(ovladani) > 1:
+        return verze, "smisene"
+    return verze, (ovladani.pop() if ovladani else None)
+
+
+def nacti_bloky(db, syrova, okna, jen_zkracena):
     pocet_udalosti = 0
     pocet_povelu = 0
+    vynechano = 0
 
     for cesta in sorted(glob.glob(os.path.join(syrova, "*.csv"))):
         jmeno = os.path.basename(cesta)
@@ -306,6 +327,15 @@ def nacti_bloky(db, syrova, okna):
             continue
 
         hlavicka, _, radky = cti(cesta)
+
+        # DO DATABÁZE JEN ZKRÁCENÁ VERZE. Měří se jen na ní; plná verze
+        # (tlačítko HRA) a staré logy bez poznámky o verzi zůstávají
+        # v CSV a jdou naimportovat přepínačem --vse.
+        verze, ovladani = verze_a_ovladani(radky)
+        if jen_zkracena and verze != "zkracena":
+            vynechano += 1
+            continue
+
         participant = hlavicka.get("participant", "?")
         poradi = cele(hlavicka.get("block"))
         zacatek = hlavicka.get("started") or cas_ze_jmena(jmeno[:-4])
@@ -338,6 +368,8 @@ def nacti_bloky(db, syrova, okna):
             "sablona": hlavicka.get("template"),
             "zacatek": zacatek,
             "zmereny": 1 if souhrn else 0,
+            "verze": verze,
+            "ovladani": ovladani,
             "ukonceni": souhrn.get("ukonceni") if souhrn else None,
             "soubor": jmeno,
         }
@@ -383,7 +415,7 @@ def nacti_bloky(db, syrova, okna):
                  duvod))
             pocet_povelu += 1
 
-    return pocet_udalosti, pocet_povelu
+    return pocet_udalosti, pocet_povelu, vynechano
 
 
 # ---------------------------------------------------------------- MySQL
@@ -457,6 +489,7 @@ def export_mysql(db, cil):
 def main():
     argumenty = [a for a in sys.argv[1:] if not a.startswith("--")]
     chce_mysql = "--mysql" in sys.argv
+    chce_vse = "--vse" in sys.argv
     slozka = argumenty[0] if argumenty else VYCHOZI_SLOZKA
     syrova = os.path.join(slozka, "syrova data")
     if not os.path.isdir(syrova):
@@ -487,14 +520,20 @@ def main():
     db.executescript(SCHEMA)
 
     okna = nacti_session(db, syrova)
-    udalosti, povely = nacti_bloky(db, syrova, okna)
+    udalosti, povely, vynechano = nacti_bloky(db, syrova, okna, not chce_vse)
+    if not chce_vse:
+        # Session, ze které nezbyl žádný blok, by v přehledech jen strašila.
+        db.execute("DELETE FROM session WHERE id NOT IN"
+                   " (SELECT session_id FROM blok WHERE session_id IS NOT NULL)")
     db.commit()
 
     bloku = db.execute("SELECT COUNT(*) FROM blok").fetchone()[0]
     mereno = db.execute("SELECT COUNT(*) FROM v_bloky").fetchone()[0]
 
     print("databáze: " + cil)
-    print("  session      %d" % len(okna))
+    print("  session      %d" % db.execute("SELECT COUNT(*) FROM session").fetchone()[0])
+    if not chce_vse:
+        print("  vynecháno    %d bloků mimo zkrácenou verzi (vše: --vse)" % vynechano)
     print("  bloků        %d  (z toho do analýzy %d)" % (bloku, mereno))
     print("  událostí     %d" % udalosti)
     print("  hlas. povelů %d" % povely)

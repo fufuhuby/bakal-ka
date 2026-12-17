@@ -1025,12 +1025,13 @@ namespace BP.Core
             task.WrongObjectCreated += OnWrongObject;
             task.PlacementRejected += OnPlacementRejected;
 
-            // V TRÉNINKU zůstává menu odemčené — tam si ho participant narovná
-            // do pohodlné pozice (kalibrace). V MĚŘENÉM bloku se zamkne, aby
-            // byla vzdálenost ruky k menu po celou dobu měření konstantní.
-            var zamknout = lockMenuDuringMeasuredBlocks && !block.isTraining;
-            if (menuLock != null) menuLock.SetLocked(zamknout);
-            if (voiceHelpLock != null) voiceHelpLock.SetLocked(zamknout);
+            // PŘED STARTEM JE MENU ODEMČENÉ: při rozhlížení si ho participant
+            // za lištu narovná, kam potřebuje. Zamyká se až stiskem ZAČÍT
+            // (viz SpustitMereni), aby byla vzdálenost ruky k menu po celou
+            // dobu měření konstantní. Dřív se zamykalo už tady a lišta tím
+            // zmizela dřív, než ji kdo stihl uvidět.
+            if (menuLock != null) menuLock.SetLocked(false);
+            if (voiceHelpLock != null) voiceHelpLock.SetLocked(false);
 
             SetWorkspaceVisible(true);
             PrepnoutRozhrani(block);
@@ -1121,6 +1122,10 @@ namespace BP.Core
         private void SpustitMereni()
         {
             var block = _pripravenyBlok;
+
+            var zamknout = lockMenuDuringMeasuredBlocks && !block.isTraining;
+            if (menuLock != null) menuLock.SetLocked(zamknout);
+            if (voiceHelpLock != null) voiceHelpLock.SetLocked(zamknout);
 
             SchovatPredlohu(false);
 

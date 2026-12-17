@@ -2,7 +2,7 @@
 rem Dvojklikem otevře databázi v DB Browser for SQLite.
 rem Když nainstalovaný není, vypíše, co v databázi je, a jak ho doinstalovat.
 
-set DB=H:\Můj disk\bakalarka\Data z brýlí\bakalarka.db
+set DB=H:\Můj disk\bakalarka\Data_z_brýlí\bakalarka.db
 
 if not exist "%DB%" (
   echo Databaze jeste neexistuje. Spust nejdriv "Vytvorit databazi.bat".

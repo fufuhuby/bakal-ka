@@ -93,6 +93,7 @@ namespace BP.Feedback
         private AudioClip _reveal;
         private AudioClip _blockEnd;
         private AudioClip _uiClick;
+        private AudioClip _grab;
 
         private readonly List<HapticImpulsePlayer> _haptics = new List<HapticImpulsePlayer>();
         private MenuPart _lastParts = MenuPart.All;
@@ -208,6 +209,11 @@ namespace BP.Feedback
 
         private void OnSpawned(ShapeInstance instance)
         {
+            // Zvuk úchopu. Posluchač zaniká s objektem, není co odhlašovat.
+            var grab = instance.GetComponent<
+                UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (grab != null) grab.selectEntered.AddListener(_ => Play(_grab));
+
             Play(_create);
         }
 
@@ -405,6 +411,10 @@ namespace BP.Feedback
 
             _reveal = Sfx.Tone("reveal", 587f, 587f, 0.090f, 0.35f);
             _uiClick = Sfx.Tone("ui", 520f, 780f, 0.070f, 0.45f);
+
+            // Úchop: krátké tlumené ťuknutí. Ruka nemá spoušť ani vibraci,
+            // takže bez zvuku nejde poznat, že štípnutí objekt opravdu chytilo.
+            _grab = Sfx.Click("grab", 0.045f, 0.50f, 7);
         }
 
         private static int Hash(MenuRequestSource s)

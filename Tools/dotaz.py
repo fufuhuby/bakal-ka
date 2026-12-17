@@ -18,7 +18,7 @@ import os
 import sqlite3
 import sys
 
-VYCHOZI_DB = r"H:\Můj disk\bakalarka\Data z brýlí\bakalarka.db"
+VYCHOZI_DB = r"H:\Můj disk\bakalarka\Data_z_brýlí\bakalarka.db"
 
 
 def vypis(kurzor):

@@ -9,7 +9,7 @@
 # o chybě přesně ve chvíli, kdy se data úspěšně stáhla.
 $ErrorActionPreference = "Continue"
 
-$cil = "H:\Můj disk\bakalarka\Data z brýlí"
+$cil = "H:\Můj disk\bakalarka\Data_z_brýlí"
 $zdroj = "/sdcard/Android/data/cz.cvut.bp.mrassembly/files/BP_Data"
 
 $adb = @(

@@ -36,7 +36,7 @@ import urllib.error
 import urllib.request
 
 API = "https://api.turso.tech"
-VYCHOZI_DB = r"H:\Můj disk\bakalarka\Data z brýlí\bakalarka.db"
+VYCHOZI_DB = r"H:\Můj disk\bakalarka\Data_z_brýlí\bakalarka.db"
 VYCHOZI_NAZEV = "bakalarka"
 SLOZKA = os.path.dirname(os.path.abspath(__file__))
 SOUBOR_TOKENU = os.path.join(SLOZKA, ".turso-token")
