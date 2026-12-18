@@ -321,7 +321,7 @@ namespace BP.Core
         }
 
         /// <summary>
-        /// Posune ID o jedna. Format je vzdycky "P" a dve cislice, aby se
+        /// Posune ID o jedna. Format je vzdycky pismeno bryli a dve cislice, aby se
         /// soubory radily jako text ve stejnem poradi jako cisla.
         /// </summary>
         private void PosunoutId(int krok)
@@ -339,7 +339,9 @@ namespace BP.Core
             // dosud uloženými soubory, které mají v názvu „P01" — a přehled
             // by je považoval za jiného participanta.
             cislo = Mathf.Clamp(cislo + krok, 1, 999);
-            trialManager.SetParticipantId("P" + (cislo < 100 ? cislo.ToString("00") : cislo.ToString()));
+            // PÍSMENO BRÝLÍ MÍSTO „P“: dvoje brýle tak nikdy nedají stejné ID.
+            var pismeno = trialManager.MaBryle ? trialManager.Bryle : "P";
+            trialManager.SetParticipantId(pismeno + (cislo < 100 ? cislo.ToString("00") : cislo.ToString()));
 
             ObnovitHlavicku();
         }
@@ -369,6 +371,15 @@ namespace BP.Core
             }
 
             if (_stavText == null) return;
+
+            // CHYBĚJÍCÍ PÍSMENO MÁ PŘEDNOST PŘED VŠÍM. Bez něj se session
+            // nespustí, a bez téhle hlášky by nebylo poznat proč.
+            if (!trialManager.MaBryle)
+            {
+                _stavText.text = "brýle nemají písmeno:  nainstaluj přes instaluj.ps1 -Bryle";
+                _stavText.color = PanelStyle.Warn;
+                return;
+            }
 
             // POTÍŽ S HLASEM MÁ PŘEDNOST PŘED POČTY. Hlasová podmínka visí na
             // cizí službě, takže může přestat fungovat, aniž by se v projektu

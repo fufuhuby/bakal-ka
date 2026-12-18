@@ -342,10 +342,72 @@ namespace BP.Core
             BuildOrder();
         }
 
+        /// <summary>
+        /// Písmeno těchto brýlí (A, B, …), nebo null. ID participanta pak
+        /// začíná tímhle písmenem (B07), takže dvoje brýle nikdy nedají
+        /// stejné ID.
+        ///
+        /// PROČ ZE SOUBORU, NE ZE SCÉNY: při testování bude víc brýlí se
+        /// stejným buildem a každé si počítají ID samy od jedničky. Písmeno
+        /// se proto zapisuje při instalaci (Tools/instaluj.ps1 -Bryle B) do
+        /// bryle.txt vedle dat; aktualizace aplikace ho nesmaže.
+        /// </summary>
+        public string Bryle { get; private set; }
+
+        public bool MaBryle => !string.IsNullOrEmpty(Bryle);
+
+        /// <summary>Zkrácený identifikátor zařízení — pojistka, kdyby se
+        /// písmeno spletlo. Jde do souhrnu i do Tursa.</summary>
+        public static string Zarizeni
+        {
+            get
+            {
+                var id = SystemInfo.deviceUniqueIdentifier ?? "";
+                return id.Length > 10 ? id.Substring(0, 10) : id;
+            }
+        }
+
+        public const string SouborBryli = "bryle.txt";
+
+        private void NacistBryle()
+        {
+            Bryle = null;
+            try
+            {
+                var cesta = Path.Combine(Application.persistentDataPath, SouborBryli);
+                if (File.Exists(cesta))
+                {
+                    var t = File.ReadAllText(cesta).Trim().ToUpperInvariant();
+                    if (t.Length == 1 && t[0] >= 'A' && t[0] <= 'Z') Bryle = t;
+                    else Debug.LogError("[TrialManager] " + SouborBryli + " má neplatný obsah: '" + t + "'");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[TrialManager] Písmeno brýlí nejde přečíst: " + e.Message);
+            }
+
+            // V editoru se zkouší bez instalace — X se v brýlích nepoužívá
+            // a z editoru se do Tursa nic neposílá.
+            if (Bryle == null && Application.isEditor) Bryle = "X";
+        }
+
         private void Awake()
         {
+            NacistBryle();
+
             var ulozene = PlayerPrefs.GetString(KlicId, "");
             if (!string.IsNullOrEmpty(ulozene)) participantId = ulozene;
+
+            // ID MUSÍ ZAČÍNAT PÍSMENEM BRÝLÍ. Uložené P01 z doby před písmeny,
+            // nebo ID z jiného písmene (brýle přeinstalované jako jiné), se
+            // přepíše na první číslo tohoto písmene.
+            if (MaBryle && (string.IsNullOrEmpty(participantId) || participantId[0].ToString() != Bryle))
+            {
+                participantId = Bryle + "01";
+                PlayerPrefs.SetString(KlicId, participantId);
+                PlayerPrefs.Save();
+            }
 
             BuildOrder();
             NapojitHlas();
@@ -582,6 +644,15 @@ namespace BP.Core
             if (BlockRunning)
             {
                 Debug.LogWarning("[TrialManager] Blok už běží — session se nespouští znovu.");
+                return;
+            }
+
+            // BEZ PÍSMENA SE NEMĚŘÍ. Jinak by data šla pod ID, které můžou
+            // mít i jiné brýle, a rozdělit by je zpětně nešlo.
+            if (!MaBryle)
+            {
+                Debug.LogError("[TrialManager] Brýle nemají písmeno (" + SouborBryli
+                               + ") — session se nespouští. Nainstaluj přes Tools/instaluj.ps1 -Bryle X.");
                 return;
             }
 
@@ -1631,6 +1702,8 @@ namespace BP.Core
                 sb.AppendLine("# participant;" + participantId);
                 sb.AppendLine("# skupina;" + counterbalanceGroup);
                 sb.AppendLine("# verze;" + (Zkracena ? "zkracena" : "plna"));
+                sb.AppendLine("# bryle;" + (Bryle ?? ""));
+                sb.AppendLine("# zarizeni;" + Zarizeni);
                 sb.AppendLine("# ukonceno;" + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss",
                     CultureInfo.InvariantCulture));
 

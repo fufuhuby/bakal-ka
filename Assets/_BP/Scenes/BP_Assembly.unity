@@ -22231,6 +22231,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2e1f486e5dc7dd4394ebcbd6c305ea9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BP.Logging.TursoOdesilac
+  odesilatZEditoru: 0
 --- !u!1 &1913994974
 GameObject:
   m_ObjectHideFlags: 0

@@ -333,14 +333,16 @@ namespace BP.Logging
             var maSession = mereno.Count > 0;
             if (maSession)
             {
-                d.Prikaz("INSERT INTO session (participant, skupina, podminka, konec, dokoncena, soubor)"
-                         + " VALUES (?,?,?,?,?,?)",
+                d.Prikaz("INSERT INTO session (participant, skupina, podminka, konec, dokoncena, soubor, bryle, zarizeni)"
+                         + " VALUES (?,?,?,?,?,?,?,?)",
                     Get(souhrn.Hlavicka, "participant") ?? "?",
                     Cele(Get(souhrn.Hlavicka, "skupina")),
                     Get(mereno[0], "podminka"),
                     Get(souhrn.Hlavicka, "ukonceno") ?? CasZeJmena(Path.GetFileNameWithoutExtension(souhrnJmeno)),
                     dokoncena ? 1L : 0L,
-                    souhrnJmeno);
+                    souhrnJmeno,
+                    Get(souhrn.Hlavicka, "bryle"),
+                    Get(souhrn.Hlavicka, "zarizeni"));
             }
 
             // ---- bloky ----

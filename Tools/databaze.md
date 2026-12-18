@@ -163,3 +163,17 @@ Do databáze jde totéž, co z CSV staví `databaze.py`.
 - `python Tools/turso.py --prepsat` přestaví cloud z `.db` na Disku — smaže
   tím i data z brýlí, která ještě nejsou stažená. Bez `--prepsat` odmítne.
 - Session odehrané v editoru se neposílají (přepínač na komponentě).
+
+## Více brýlí: písmeno v ID
+
+Každé brýle mají své písmeno a ID participantů začínají jím (A01, A02… na brýlích A,
+B01… na brýlích B). Dvoje brýle tak nikdy nedají stejné ID.
+
+- Písmeno se přiděluje při instalaci: `.\Tools\instaluj.ps1 -Bryle B`
+  (vezme nejnovější APK z `Builds`, nainstaluje ho a zapíše `bryle.txt` do dat aplikace).
+  Jen změna písmene bez instalace: `-JenPismeno`. X je vyhrazené pro Unity editor.
+- Aktualizace aplikace písmeno zachová, odinstalace ho smaže (pak skript pustit znovu).
+- Brýle bez písmene ukážou v menu varování a měření nespustí.
+- Souhrn session nese `# bryle;B` a `# zarizeni;…` (zkrácené ID zařízení);
+  v databázi i v Tursu jsou to sloupce `session.bryle` a `session.zarizeni`.
+- Google Formulář bere ID ve tvaru písmeno + číslo (B07).

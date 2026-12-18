@@ -104,7 +104,9 @@ CREATE TABLE session (
     podminka     TEXT,              -- Menu / Voice, podle bloků v session
     konec        TEXT,              -- kdy se session uzavřela
     dokoncena    INTEGER NOT NULL,  -- 0 = některý blok zůstal nedostavěný
-    soubor       TEXT    NOT NULL UNIQUE
+    soubor       TEXT    NOT NULL UNIQUE,
+    bryle        TEXT,              -- písmeno brýlí (A, B, …), od 12/2026
+    zarizeni     TEXT               -- zkrácené ID zařízení, pojistka k písmenu
 );
 
 -- Jeden blok = jeden soubor P01_B*_*.csv. Tutoriály a nedohrané bloky
@@ -262,14 +264,16 @@ def nacti_session(db, syrova):
                         for r in mereno)
 
         kurzor = db.execute(
-            "INSERT INTO session (participant, skupina, podminka, konec, dokoncena, soubor)"
-            " VALUES (?,?,?,?,?,?)",
+            "INSERT INTO session (participant, skupina, podminka, konec, dokoncena, soubor, bryle, zarizeni)"
+            " VALUES (?,?,?,?,?,?,?,?)",
             (hlavicka.get("participant", "?"),
              cele(hlavicka.get("skupina")),
              mereno[0].get("podminka"),
              hlavicka.get("ukonceno") or cas_ze_jmena(os.path.basename(cesta)[:-4]),
              1 if dokoncena else 0,
-             os.path.basename(cesta)))
+             os.path.basename(cesta),
+             hlavicka.get("bryle") or None,
+             hlavicka.get("zarizeni") or None))
 
         okna.append({
             "id": kurzor.lastrowid,
